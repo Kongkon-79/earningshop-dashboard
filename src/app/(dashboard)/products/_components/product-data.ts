@@ -1,0 +1,73 @@
+import { z } from "zod";
+import { backendApiUrl } from "@/lib/backend-url";
+
+export const productsPerPage = 12;
+
+const productRecord = z.object({
+  _id: z.string(),
+  name: z.string(),
+  discription: z.string().nullish(),
+  catagory: z.string().nullish(),
+  price: z.number(),
+  image: z.array(z.string()).nullish(),
+  status: z.string().nullish(),
+}).transform((product) => ({
+  id: product._id,
+  name: product.name,
+  description: product.discription ?? "",
+  category: product.catagory ?? "",
+  price: product.price,
+  images: product.image ?? [],
+  status: product.status ?? "active",
+}));
+
+export type ManagedProduct = z.infer<typeof productRecord>;
+
+const productList = z.object({
+  success: z.literal(true),
+  data: z.array(productRecord),
+  meta: z.object({ total: z.number().int().nonnegative() }),
+});
+
+export function productRequest(path: string, accessToken: string, options?: {
+  method?: "POST" | "PATCH" | "DELETE";
+  query?: URLSearchParams;
+  body?: FormData | Record<string, string | number | string[]>;
+}) {
+  const body = options?.body;
+  const json = body !== undefined && !(body instanceof FormData);
+  return fetch(backendApiUrl(path, options?.query), {
+    method: options?.method ?? "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      ...(json ? { "Content-Type": "application/json" } : {}),
+    },
+    body: json ? JSON.stringify(body) : body instanceof FormData ? body : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(12000),
+  });
+}
+
+export async function getProductImages(accessToken: string, id: string) {
+  const response = await productRequest(`/product/${id}`, accessToken);
+  if (!response.ok) return null;
+
+  const parsed = z.object({
+    success: z.literal(true),
+    data: z.object({ image: z.array(z.string()).nullish() }),
+  }).safeParse(await response.json());
+  return parsed.success ? parsed.data.data.image ?? [] : null;
+}
+
+export async function getProducts(accessToken: string, page: number) {
+  try {
+    const query = new URLSearchParams({ page: String(page), limit: String(productsPerPage) });
+    const response = await productRequest("/product", accessToken, { query });
+    if (!response.ok) return null;
+
+    const parsed = productList.safeParse(await response.json());
+    return parsed.success ? { products: parsed.data.data, total: parsed.data.meta.total } : null;
+  } catch {
+    return null;
+  }
+}
