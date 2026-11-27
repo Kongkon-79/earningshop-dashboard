@@ -1,6 +1,6 @@
 import {
   Banknote, BriefcaseBusiness, ChartNoAxesColumnIncreasing, CirclePlay,
-  ClipboardCheck, Inbox, LayoutDashboard, Package, ShoppingBag, UsersRound,
+  ClipboardCheck, Inbox, LayoutDashboard, Package, Settings, ShoppingBag, UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -31,14 +31,15 @@ export const dashboardLinks: DashboardLink[] = [
   {
     href: "/works",
     label: "কাজ",
-    description: "টাস্ক নিন, স্ক্রিনশট জমা দিন। অ্যাডমিন যাচাইয়ের পর রিওয়ার্ড যোগ হবে।",
+    title: "কাজ ম্যানেজ",
+    description: "নতুন কাজ যোগ করুন। ইউজাররা ড্যাশবোর্ড থেকে কাজ জমা দিতে পারবেন।",
     icon: BriefcaseBusiness,
   },
   {
     href: "/videos",
     label: "ভিডিও",
-    title: "ট্রেনিং ভিডিও",
-    description: "কাজ করার নিয়ম ও গাইড ভিডিওগুলো দেখে নিন।",
+    title: "ভিডিও ম্যানেজ",
+    description: "কাজের নির্দেশনা ও ট্রেনিং ভিডিও যোগ করুন।",
     icon: CirclePlay,
   },
   {
@@ -52,4 +53,5 @@ export const dashboardLinks: DashboardLink[] = [
   { href: "/orders", label: "অর্ডার", icon: Inbox },
   { href: "/withdraw", label: "উইথড্র", icon: Banknote },
   { href: "/reports", label: "রিপোর্ট", icon: ChartNoAxesColumnIncreasing },
+  { href: "/settings", label: "সেটিংস", icon: Settings },
 ];

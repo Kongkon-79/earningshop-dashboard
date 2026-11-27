@@ -1,8 +1,8 @@
 "use client";
 
-import { ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ImagePlus, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
@@ -31,6 +31,16 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const status = product?.status || "active";
+  const defaults = {
+    name: product?.name ?? "",
+    description: product?.description ?? "",
+    category: product?.category || "Baby Products",
+    originalPrice: product?.originalPrice ?? "",
+    discountPrice: product?.discountPrice ?? "",
+    rewardTokens: product?.rewardTokens ?? 0,
+    tokenPrice: product?.tokenPrice ?? "",
+    status,
+  };
   const title = product ? "প্রোডাক্ট সম্পাদনা" : "নতুন প্রোডাক্ট";
   const imageName = selectedImage?.name;
   const savedImage = product?.images.find((source) => !removedImages.includes(source));
@@ -63,6 +73,11 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     event.preventDefault();
     if (pending) return;
     const fields = new FormData(event.currentTarget);
+    if (product) {
+      for (const [name, initial] of Object.entries(defaults)) {
+        if (String(fields.get(name)).trim() === String(initial).trim()) fields.delete(name);
+      }
+    }
     const image = fields.get("image");
     if (image && typeof image !== "string" && image.name) {
       const imageError = validateProductImage(image);
@@ -73,6 +88,11 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     } else {
       fields.delete("image");
       for (const source of removedImages) fields.append("removeImage", source);
+    }
+
+    if (product && Array.from(fields.keys()).length === 0) {
+      setOpen(false);
+      return;
     }
 
     setError("");
@@ -121,19 +141,33 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
           <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
             <label className="block text-sm font-semibold text-slate-800">
               প্রোডাক্টের নাম
-              <input name="name" placeholder="যেমন, বেবি ফিডিং বোতল" defaultValue={product?.name} required maxLength={160} className={fieldClass} />
+              <input name="name" placeholder="যেমন, বেবি ফিডিং বোতল" defaultValue={defaults.name} required maxLength={160} className={fieldClass} />
             </label>
             <label className="block text-sm font-semibold text-slate-800">
               বর্ণনা
-              <textarea name="description" placeholder="প্রোডাক্টের আকার, উপাদান ও ব্যবহার লিখুন" defaultValue={product?.description} rows={3} maxLength={3000} className={`${fieldClass} min-h-20 resize-y`} />
+              <textarea name="description" placeholder="প্রোডাক্টের আকার, উপাদান ও ব্যবহার লিখুন" defaultValue={defaults.description} rows={3} maxLength={3000} className={`${fieldClass} min-h-20 resize-y`} />
             </label>
-            <label className="block text-sm font-semibold text-slate-800">
-              দাম (৳)
-              <input name="price" type="number" min={0} step="any" inputMode="decimal" placeholder="যেমন, 320" defaultValue={product?.price} required className={fieldClass} />
-            </label>
+            <div className="grid min-w-0 gap-3.5 sm:grid-cols-2 sm:gap-4">
+              <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                মূল দাম (৳)
+                <input name="originalPrice" type="number" min={0} step="any" inputMode="decimal" placeholder="যেমন, ৩২০" defaultValue={defaults.originalPrice} required className={fieldClass} />
+              </label>
+              <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                বিক্রয়মূল্য (৳)
+                <input name="discountPrice" type="number" min={0} step="any" inputMode="decimal" placeholder="যেমন, ৩০০" defaultValue={defaults.discountPrice} required className={fieldClass} />
+              </label>
+              <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                রিওয়ার্ড টোকেন
+                <input name="rewardTokens" type="number" min={0} max={Number.MAX_SAFE_INTEGER} step={1} inputMode="numeric" defaultValue={defaults.rewardTokens} className={fieldClass} />
+              </label>
+              <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                টোকেন মূল্য (ঐচ্ছিক)
+                <input name="tokenPrice" type="number" min={1} max={Number.MAX_SAFE_INTEGER} step={1} inputMode="numeric" placeholder="যেমন, ২০০" defaultValue={defaults.tokenPrice} className={fieldClass} />
+              </label>
+            </div>
             <label className="block text-sm font-semibold text-slate-800">
               ক্যাটাগরি
-              <input name="category" placeholder="যেমন, Baby Products" defaultValue={product?.category || "Baby Products"} required maxLength={120} className={fieldClass} />
+              <input name="category" placeholder="যেমন, Baby Products" defaultValue={defaults.category} required maxLength={120} className={fieldClass} />
             </label>
             <label className="block text-sm font-semibold text-slate-800">
               প্রোডাক্টের ছবি (ঐচ্ছিক)
@@ -198,7 +232,7 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
             )}
             <label className="block text-sm font-semibold text-slate-800">
               স্ট্যাটাস
-              <select name="status" defaultValue={status} required className={fieldClass}>
+              <select name="status" defaultValue={defaults.status} required className={fieldClass}>
                 <option value="active">সক্রিয়</option>
                 <option value="inactive">নিষ্ক্রিয়</option>
                 {status !== "active" && status !== "inactive" && <option value={status}>{status}</option>}
@@ -272,5 +306,17 @@ export function ProductDelete({ product }: { product: ManagedProduct }) {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function RetryProducts() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <button type="button" disabled={pending} className={secondaryClass} onClick={() => startTransition(() => router.refresh())}>
+      <RefreshCw aria-hidden="true" className="size-4" />
+      {pending ? "লোড হচ্ছে…" : "আবার চেষ্টা করুন"}
+    </button>
   );
 }
