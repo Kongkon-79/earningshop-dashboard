@@ -1,140 +1,97 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, ClipboardList } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDashboardUser } from "@/lib/dashboard-auth";
-import WorkCard from "./work-card";
-import { getAvailableWorks, getWorkSubmissions, worksPerPage, type Work, type WorkSubmission } from "./work-data";
+import { cn } from "@/lib/utils";
+import { getManagedWorks, worksPerPage } from "./work-data";
+import { RetryWorks, WorkArchive, WorkEditor } from "./work-form";
 import { formatWorkDate, formatWorkReward } from "./work-format";
 
-const exampleWorks: Work[] = [
-  { id: "example-facebook", title: "Facebook পেজে লাইক ও শেয়ার", description: "আমাদের ফেসবুক পেজে লাইক ও পোস্ট শেয়ার করুন।", instructions: "", reward: 10 },
-  { id: "example-app", title: "অ্যাপ ইনস্টল ও প্লে-স্টোর রিভিউ দিন", description: "নির্দিষ্ট অ্যাপ ইনস্টল করে আপনার অভিজ্ঞতা নিয়ে রিভিউ লিখুন।", instructions: "", reward: 40 },
-  { id: "example-instagram", title: "ইনস্টাগ্রাম ফলো ও স্টোরি শেয়ার", description: "ইনস্টাগ্রাম অ্যাকাউন্ট ফলো করে রিল বা পোস্ট শেয়ার করুন।", instructions: "", reward: 12 },
-  { id: "example-youtube", title: "YouTube ভিডিও দেখে লাইক ও কমেন্ট দিন", description: "নির্দিষ্ট ইউটিউব ভিডিওটি দেখে লাইক ও কমেন্ট দিন।", instructions: "", reward: 15 },
-  { id: "example-member", title: "নতুন সদস্য ভেরিফিকেশন", description: "নিজের রেফারেল লিংকে নতুন সদস্য যোগ করিয়ে ভেরিফিকেশনের স্ক্রিনশট জমা দিন।", instructions: "", reward: 50 },
-  { id: "example-product", title: "প্রোডাক্ট ভিডিও রিভিউ", description: "প্রোডাক্টের ৩০ সেকেন্ডের ছোট রিভিউ তৈরি করে স্ক্রিনশট জমা দিন।", instructions: "", reward: 35 },
-  { id: "example-social", title: "সোশ্যাল মিডিয়া শেয়ার", description: "অফিশিয়াল পেজের নতুন পোস্ট নিজের টাইমলাইনে শেয়ার করে স্ক্রিনশট জমা দিন।", instructions: "", reward: 20 },
-];
+const pageNumber = new Intl.NumberFormat("bn-BD");
+const pageLinkClass = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
-const submissionStatus = {
-  pending: { label: "যাচাইয়ের অপেক্ষায়", color: "bg-amber-50 text-amber-900" },
-  approved: { label: "অনুমোদিত", color: "bg-emerald-50 text-emerald-900" },
-  rejected: { label: "প্রত্যাখ্যাত", color: "bg-red-50 text-red-800" },
-} satisfies Record<WorkSubmission["status"], { label: string; color: string }>;
-
-const numberFormatter = new Intl.NumberFormat("bn-BD");
-const pageLinkClass = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 hover:border-emerald-400 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
-
-function worksHref(tasksPage: number, submissionsPage: number, anchor = "") {
-  const params = new URLSearchParams();
-  if (tasksPage > 1) params.set("tasksPage", String(tasksPage));
-  if (submissionsPage > 1) params.set("submissionsPage", String(submissionsPage));
-  const query = params.toString();
-  return `/works${query ? `?${query}` : ""}${anchor}`;
+function worksHref(page: number) {
+  return page > 1 ? `/works?tasksPage=${page}` : "/works";
 }
 
-function Pagination({ label, page, total, href }: {
-  label: string;
-  page: number;
-  total: number;
-  href: (page: number) => string;
-}) {
-  if (total <= 1) return null;
-
-  return (
-    <nav aria-label={label} className="mt-4 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-      {page > 1 && (
-        <Link href={href(page - 1)} prefetch={false} className={pageLinkClass}>
-          <ArrowLeft aria-hidden="true" className="size-4" /> আগের পেজ
-        </Link>
-      )}
-      <span className="text-sm text-slate-600">পেজ {numberFormatter.format(page)} / {numberFormatter.format(total)}</span>
-      {page < total && (
-        <Link href={href(page + 1)} prefetch={false} className={pageLinkClass}>
-          পরের পেজ <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
-      )}
-    </nav>
-  );
-}
-
-export default async function WorksContainer({ tasksPage = 1, submissionsPage = 1 }: {
-  tasksPage?: number;
-  submissionsPage?: number;
-} = {}) {
+export default async function WorksContainer({ tasksPage = 1 }: { tasksPage?: number }) {
   const { accessToken } = await getDashboardUser();
-  const [works, submissions] = await Promise.all([
-    getAvailableWorks(accessToken, tasksPage),
-    getWorkSubmissions(accessToken, submissionsPage),
-  ]);
+  const result = await getManagedWorks(accessToken, tasksPage);
 
-  const workPageCount = Math.max(1, Math.ceil((works?.total ?? 0) / worksPerPage));
-  const submissionPageCount = Math.max(1, Math.ceil((submissions?.total ?? 0) / worksPerPage));
-  if ((works && tasksPage > workPageCount) || (submissions && submissionsPage > submissionPageCount)) {
-    redirect(worksHref(works ? Math.min(tasksPage, workPageCount) : tasksPage, submissions ? Math.min(submissionsPage, submissionPageCount) : submissionsPage));
+  if (result.kind === "denied") {
+    return <p role="alert" className="mt-[var(--dashboard-gutter)] rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">কাজ ব্যবস্থাপনার অনুমতি পাওয়া যায়নি।</p>;
   }
 
-  const preview = !works?.items.length;
-  const items = preview ? exampleWorks : works.items;
+  const items = result.kind === "ready" ? result.items : [];
+  const pageCount = Math.max(1, Math.ceil((result.kind === "ready" ? result.total : 0) / worksPerPage));
+  if (result.kind === "ready" && tasksPage > pageCount) redirect(worksHref(pageCount));
 
   return (
-    <div className="space-y-6 pt-[var(--dashboard-gutter)] sm:space-y-8">
-      <section id="available-works" aria-labelledby="available-works-title" className="scroll-mt-32">
-        <h2 id="available-works-title" className="sr-only">কাজের তালিকা</h2>
-        {preview && (
-          <p className="mb-3 text-sm leading-relaxed text-slate-600">
-            {works ? "এখন কোনো কাজ উপলভ্য নেই। নিচে নমুনা কাজ দেখতে পারেন।" : "কাজের তালিকা লোড করা যায়নি। নিচে নমুনা কাজ দেখানো হচ্ছে।"}
-          </p>
-        )}
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-          {items.map((work) => (
-            <li key={work.id} className="min-w-0"><WorkCard work={work} preview={preview} /></li>
-          ))}
-        </ul>
-        <Pagination label="কাজের তালিকার পেজ" page={tasksPage} total={workPageCount} href={(page) => worksHref(page, submissionsPage, "#available-works")} />
-      </section>
+    <section aria-label="কাজ ব্যবস্থাপনা" className="space-y-4 pt-[var(--dashboard-gutter)]">
+      <div className="flex justify-end"><WorkEditor /></div>
 
-      <section id="my-submissions" aria-labelledby="my-submissions-title" className="scroll-mt-32">
-        <h2 id="my-submissions-title" className="mb-2.5 font-bold leading-snug text-slate-900 sm:mb-3 sm:text-lg">আমার জমা</h2>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-          {submissions?.items.length ? (
-            <ul className="divide-y divide-slate-200">
-              {submissions.items.map((submission) => {
-                const status = submissionStatus[submission.status];
-                const date = formatWorkDate(submission.createdAt);
-                return (
-                  <li key={submission.id} className="flex flex-col gap-1.5 px-1 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-slate-900 [overflow-wrap:anywhere]">{submission.taskTitle}</h3>
-                      {date && <time dateTime={submission.createdAt} className="mt-1 block text-xs leading-relaxed text-slate-600">{date}</time>}
-                      {submission.note && <p className="mt-1 text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]">{submission.note}</p>}
-                      {submission.imageUrl && (
-                        <a href={submission.imageUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700">
-                          স্ক্রিনশট দেখুন <ArrowUpRight aria-hidden="true" className="size-3.5" />
-                        </a>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs font-semibold">
-                      {submission.reward != null && <span className="text-slate-700">{formatWorkReward(submission.reward)}</span>}
-                      <span className={`rounded-full px-2.5 py-1 ${status.color}`}>{status.label}</span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-300 p-4 text-center sm:min-h-44">
-              <span className="grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500">
-                <ClipboardList aria-hidden="true" className="size-5" />
-              </span>
-              <p className="text-sm font-semibold text-slate-800">
-                {submissions ? "এখনও কিছু জমা দেননি" : "জমা দেওয়া কাজের তালিকা লোড করা যায়নি"}
-              </p>
-            </div>
-          )}
+      {items.length > 0 ? (
+        <ul aria-label="কাজের তালিকা" className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+          {items.map((work) => {
+            const active = work.status === "active";
+            const status = active ? "সক্রিয়" : work.status === "inactive" ? "নিষ্ক্রিয়" : work.status;
+            const date = formatWorkDate(work.createdAt);
+
+            return (
+              <li key={work.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+                <div className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <h2 className="min-w-0 font-bold leading-snug text-slate-900">{work.title}</h2>
+                    <span className={cn(
+                      "max-w-full rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                      active ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-600",
+                    )}>
+                      {status}
+                    </span>
+                  </div>
+                  <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-relaxed text-slate-600">
+                    <span>{formatWorkReward(work.reward)}</span>
+                    {date && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={work.createdAt} lang="en" className="whitespace-nowrap">{date}</time>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="ml-auto flex shrink-0 gap-2">
+                  <WorkEditor work={work} />
+                  <WorkArchive work={work} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center">
+          <ClipboardList aria-hidden="true" className="size-7 text-slate-500" />
+          <p className="text-sm font-semibold text-slate-700">
+            {result.kind === "ready" ? "এখনো কোনো কাজ যোগ করা হয়নি।" : "কাজের তালিকা লোড করা যায়নি।"}
+          </p>
+          {result.kind === "error" && <RetryWorks />}
         </div>
-        <Pagination label="জমা দেওয়া কাজের পেজ" page={submissionsPage} total={submissionPageCount} href={(page) => worksHref(tasksPage, page, "#my-submissions")} />
-      </section>
-    </div>
+      )}
+
+      {pageCount > 1 && (
+        <nav aria-label="কাজের তালিকার পেজ" className="flex flex-wrap items-center justify-center gap-3">
+          {tasksPage > 1 && (
+            <Link href={worksHref(tasksPage - 1)} className={pageLinkClass} prefetch={false}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> আগের পেজ
+            </Link>
+          )}
+          <span aria-current="page" className="text-sm text-slate-600">পেজ {pageNumber.format(tasksPage)} / {pageNumber.format(pageCount)}</span>
+          {tasksPage < pageCount && (
+            <Link href={worksHref(tasksPage + 1)} className={pageLinkClass} prefetch={false}>
+              পরের পেজ <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          )}
+        </nav>
+      )}
+    </section>
   );
 }

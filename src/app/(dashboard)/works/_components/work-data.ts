@@ -1,112 +1,69 @@
 import { z } from "zod";
 import { backendApiUrl } from "@/lib/backend-url";
 
-export type Work = {
-  id: string;
-  title: string;
-  description: string;
-  instructions: string;
-  reward: number;
-  deadlineAt?: string;
-  image?: string;
-  url?: string;
-  videoUrl?: string;
-};
+export const worksPerPage = 12;
 
-export type WorkSubmission = {
-  id: string;
-  taskTitle: string;
-  status: "pending" | "approved" | "rejected";
-  reward?: number;
-  imageUrl?: string;
-  note?: string;
-  createdAt?: string;
-};
-
-const webUrl = z.url({ protocol: /^https?$/ });
-
-const taskRecord = z.object({
+const workRecord = z.object({
   _id: z.string().min(1),
-  title: z.string().trim().min(1),
+  title: z.string(),
   description: z.string().nullish(),
   instructions: z.string().nullish(),
   reward: z.number().nonnegative(),
   deadlineAt: z.string().nullish(),
   image: z.string().nullish(),
-  url: z.string().nullish(),
-  videoUrl: z.string().nullish(),
-}).transform(({ _id, description, instructions, deadlineAt, image, url, videoUrl, ...task }): Work => ({
-  ...task,
-  id: _id,
-  description: description?.trim() ?? "",
-  instructions: instructions?.trim() ?? "",
-  deadlineAt: deadlineAt && Number.isFinite(Date.parse(deadlineAt)) ? deadlineAt : undefined,
-  image: webUrl.safeParse(image).data,
-  url: webUrl.safeParse(url).data,
-  videoUrl: webUrl.safeParse(videoUrl).data,
-}));
-
-const submissionRecord = z.object({
-  _id: z.string().min(1),
-  taskTitle: z.string().trim().min(1),
-  reward: z.number().nonnegative().nullish(),
-  status: z.enum(["pending", "approved", "rejected"]),
-  imageUrl: z.string().nullish(),
-  note: z.string().nullish(),
+  status: z.string().nullish(),
   createdAt: z.string().nullish(),
-}).transform(({ _id, reward, imageUrl, note, createdAt, ...submission }): WorkSubmission => ({
-  ...submission,
+}).transform(({ _id, title, description, instructions, reward, deadlineAt, image, status, createdAt }) => ({
   id: _id,
-  reward: reward ?? undefined,
-  imageUrl: webUrl.safeParse(imageUrl).data,
-  note: note?.trim() || undefined,
-  createdAt: createdAt && Number.isFinite(Date.parse(createdAt)) ? createdAt : undefined,
+  title,
+  description: description ?? "",
+  instructions: instructions ?? "",
+  reward,
+  deadlineAt: deadlineAt ?? "",
+  image: image ?? "",
+  status: status || "active",
+  createdAt: createdAt ?? "",
 }));
 
-const listResponse = z.object({
+export type ManagedWork = z.infer<typeof workRecord>;
+
+const workList = z.object({
   success: z.literal(true),
+  data: z.array(workRecord),
   meta: z.object({ total: z.number().int().nonnegative() }),
-  data: z.array(z.unknown()),
 });
 
-export const worksPerPage = 12;
+type WorkList = { kind: "ready"; items: ManagedWork[]; total: number } | { kind: "denied" | "error" };
 
-async function readWorkList<T>(
-  path: string,
-  schema: z.ZodType<T>,
-  accessToken: string,
-  page: number,
-) {
+export function workRequest(accessToken: string, options: {
+  id?: string;
+  method?: "POST" | "PATCH" | "DELETE";
+  body?: string;
+  query?: URLSearchParams;
+} = {}) {
+  return fetch(backendApiUrl(options.id ? `/task/${options.id}` : "/task", options.query), {
+    method: options.method ?? "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: options.body,
+    cache: "no-store",
+    signal: AbortSignal.timeout(12000),
+  });
+}
+
+export async function getManagedWorks(accessToken: string, page: number): Promise<WorkList> {
   try {
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(worksPerPage),
-    });
-    const response = await fetch(backendApiUrl(path, params), {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) return null;
+    const query = new URLSearchParams({ page: String(page), limit: String(worksPerPage) });
+    const response = await workRequest(accessToken, { query });
+    if (response.status === 401 || response.status === 403) return { kind: "denied" };
+    if (!response.ok) return { kind: "error" };
 
-    const result = listResponse.safeParse(await response.json());
-    if (!result.success) return null;
-
-    const items = result.data.data.flatMap((item) => {
-      const parsed = schema.safeParse(item);
-      return parsed.success ? [parsed.data] : [];
-    });
-
-    return { items, total: result.data.meta.total };
+    const parsed = workList.safeParse(await response.json());
+    if (!parsed.success) return { kind: "error" };
+    return { kind: "ready", items: parsed.data.data, total: parsed.data.meta.total };
   } catch {
-    return null;
+    return { kind: "error" };
   }
-}
-
-export function getAvailableWorks(accessToken: string, page: number) {
-  return readWorkList("/task/available", taskRecord, accessToken, page);
-}
-
-export function getWorkSubmissions(accessToken: string, page: number) {
-  return readWorkList("/task/submissions/me", submissionRecord, accessToken, page);
 }

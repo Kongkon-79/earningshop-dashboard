@@ -5,7 +5,7 @@ import { getDashboardUser } from "@/lib/dashboard-auth";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
 import { getProducts, productsPerPage } from "./product-data";
-import { ProductDelete, ProductEditor } from "./product-form";
+import { ProductDelete, ProductEditor, RetryProducts } from "./product-form";
 import ProductPhoto from "./product-photo";
 
 const pageLinkClass = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700";
@@ -46,8 +46,18 @@ export default async function ProductsContainer({ page }: { page: number }) {
                       </span>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                      {formatProductPrice(product.price)}{product.category && <> · {product.category}</>}
+                      {product.discountPrice === null ? "দাম যোগ করা হয়নি" : formatProductPrice(product.discountPrice)}
+                      {product.originalPrice !== null && product.discountPrice !== null && product.originalPrice > product.discountPrice && (
+                        <del className="ml-2 text-slate-500">{formatProductPrice(product.originalPrice)}</del>
+                      )}
+                      {product.category && <> · {product.category}</>}
                     </p>
+                    {(product.rewardTokens > 0 || product.tokenPrice !== null) && (
+                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-emerald-800">
+                        {product.rewardTokens > 0 && <span>রিওয়ার্ড {product.rewardTokens.toLocaleString("bn-BD")} টোকেন</span>}
+                        {product.tokenPrice !== null && <span>টোকেন মূল্য {product.tokenPrice.toLocaleString("bn-BD")}</span>}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 gap-2">
@@ -64,6 +74,7 @@ export default async function ProductsContainer({ page }: { page: number }) {
           <p className="text-sm font-semibold text-slate-700">
             {result ? "ক্যাটালগে এখনো কোনো প্রোডাক্ট নেই।" : "প্রোডাক্টের তালিকা লোড করা যায়নি।"}
           </p>
+          {!result && <RetryProducts />}
         </div>
       )}
 

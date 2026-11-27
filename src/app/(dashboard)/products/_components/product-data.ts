@@ -8,7 +8,11 @@ const productRecord = z.object({
   name: z.string(),
   discription: z.string().nullish(),
   catagory: z.string().nullish(),
-  price: z.number(),
+  price: z.number().nullish(),
+  orginalPrice: z.number().nullish(),
+  discountPrice: z.number().nullish(),
+  rewardTokens: z.number().nullish(),
+  tokenPrice: z.number().nullish(),
   image: z.array(z.string()).nullish(),
   status: z.string().nullish(),
 }).transform((product) => ({
@@ -16,7 +20,10 @@ const productRecord = z.object({
   name: product.name,
   description: product.discription ?? "",
   category: product.catagory ?? "",
-  price: product.price,
+  originalPrice: product.orginalPrice ?? product.price ?? product.discountPrice ?? null,
+  discountPrice: product.discountPrice ?? product.orginalPrice ?? product.price ?? null,
+  rewardTokens: product.rewardTokens ?? 0,
+  tokenPrice: product.tokenPrice ?? null,
   images: product.image ?? [],
   status: product.status ?? "active",
 }));
@@ -32,7 +39,7 @@ const productList = z.object({
 export function productRequest(path: string, accessToken: string, options?: {
   method?: "POST" | "PATCH" | "DELETE";
   query?: URLSearchParams;
-  body?: FormData | Record<string, string | number | string[]>;
+  body?: FormData | Record<string, string | number | string[] | null | undefined>;
 }) {
   const body = options?.body;
   const json = body !== undefined && !(body instanceof FormData);

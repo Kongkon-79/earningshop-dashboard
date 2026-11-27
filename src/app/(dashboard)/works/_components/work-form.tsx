@@ -1,0 +1,214 @@
+"use client";
+
+import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { archiveWork, saveWork } from "./work-actions";
+import type { ManagedWork } from "./work-data";
+import { workDateInputValue } from "./work-format";
+
+const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
+const buttonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold disabled:opacity-60 ${focusClass}`;
+const primary = `${buttonClass} bg-emerald-800 text-white shadow-sm hover:bg-emerald-900`;
+const secondary = `${buttonClass} border border-slate-200 bg-white text-slate-800 shadow-sm hover:bg-slate-50`;
+const danger = `${buttonClass} border border-red-200 bg-white text-red-700 shadow-sm hover:bg-red-50`;
+const dialogClass = "w-[calc(100%_-_1.5rem)] max-h-[calc(100dvh_-_1.5rem)] rounded-2xl bg-[#faf9f5] sm:rounded-2xl motion-reduce:animate-none [&>button]:grid [&>button]:size-11 [&>button]:place-items-center";
+const fieldClass = "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700";
+
+const fieldNames = ["title", "description", "instructions", "reward", "deadlineAt", "image", "status"] as const;
+
+export function WorkEditor({ work }: { work?: ManagedWork }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const status = work?.status ?? "active";
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+
+    const fields = new FormData(event.currentTarget);
+    if (work) {
+      const current = { ...work, reward: String(work.reward), deadlineAt: workDateInputValue(work.deadlineAt) };
+      for (const name of fieldNames) {
+        if (String(fields.get(name)).trim() === current[name].trim()) fields.delete(name);
+      }
+      if (Array.from(fields.keys()).length === 0) {
+        setOpen(false);
+        return;
+      }
+    }
+
+    setError("");
+    setPending(true);
+    try {
+      const result = await saveWork(work?.id ?? null, fields);
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+
+      setOpen(false);
+      toast.success(work ? "কাজ আপডেট হয়েছে।" : "নতুন কাজ যোগ হয়েছে।");
+      if (!work) router.replace("/works");
+    } catch {
+      setError("কাজ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => {
+      if (pending) return;
+      if (next) setError("");
+      setOpen(next);
+    }}>
+      <DialogTrigger asChild>
+        {work ? (
+          <button type="button" aria-label={`${work.title} সম্পাদনা করুন`} title="সম্পাদনা করুন" className={secondary}>
+            <Pencil aria-hidden="true" className="size-4" />
+          </button>
+        ) : (
+          <button id="new-work" type="button" className={primary}>
+            <Plus aria-hidden="true" className="size-5" />
+            নতুন কাজ
+          </button>
+        )}
+      </DialogTrigger>
+      <DialogContent closeLabel="কাজ ফর্ম বন্ধ করুন" className={`${dialogClass} flex max-w-xl flex-col gap-0 overflow-hidden p-0`}>
+        <div className="shrink-0 border-b border-slate-200 px-4 pb-3 pt-4 pr-16 sm:px-6 sm:pr-16">
+          <DialogTitle className="text-xl font-bold leading-snug text-slate-900">
+            {work ? "কাজ সম্পাদনা" : "নতুন কাজ"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">কাজের তথ্য দিয়ে সংরক্ষণ করুন।</DialogDescription>
+        </div>
+
+        <form onSubmit={submit} noValidate aria-busy={pending} className="flex min-h-0 flex-col">
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+            <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
+              <label className="block text-sm font-semibold text-slate-800">
+                কাজের নাম
+                <input name="title" placeholder="যেমন, প্রোডাক্ট রিভিউ" defaultValue={work?.title} required className={fieldClass} />
+              </label>
+              <label className="block text-sm font-semibold text-slate-800">
+                সংক্ষিপ্ত বর্ণনা
+                <textarea name="description" placeholder="কাজের সংক্ষিপ্ত বিবরণ লিখুন" defaultValue={work?.description} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
+              </label>
+              <label className="block text-sm font-semibold text-slate-800">
+                নির্দেশনা
+                <textarea name="instructions" placeholder="ইউজারকে কী করতে হবে লিখুন" defaultValue={work?.instructions} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
+              </label>
+              <label className="block text-sm font-semibold text-slate-800">
+                রিওয়ার্ড (৳)
+                <input name="reward" type="number" min="0" step="any" inputMode="decimal" placeholder="যেমন, ২০" defaultValue={work?.reward} required className={fieldClass} />
+              </label>
+              <label className="block text-sm font-semibold text-slate-800">
+                শেষ তারিখ
+                <input name="deadlineAt" type="date" defaultValue={workDateInputValue(work?.deadlineAt)} required className={fieldClass} />
+                <span className="mt-1 block text-xs font-normal text-slate-600">বাংলাদেশ সময় রাত ১১:৫৯ পর্যন্ত</span>
+              </label>
+              <label className="block text-sm font-semibold text-slate-800">
+                ছবির লিংক (ঐচ্ছিক)
+                <input name="image" type="url" dir="ltr" placeholder="https://example.com/image.jpg" defaultValue={work?.image} className={fieldClass} />
+                {work?.image && <span className="mt-1 block text-xs font-normal text-slate-600">ছবি বদলাতে নতুন লিংক দিন।</span>}
+              </label>
+              <label className="block text-sm font-semibold text-slate-800">
+                স্ট্যাটাস
+                <select name="status" defaultValue={status} className={fieldClass}>
+                  <option value="active">সক্রিয়</option>
+                  <option value="inactive">নিষ্ক্রিয়</option>
+                  {status !== "active" && status !== "inactive" && <option value={status}>{status}</option>}
+                </select>
+              </label>
+            </fieldset>
+          </div>
+
+          <div className="shrink-0 space-y-2 border-t border-slate-200 bg-[#faf9f5] px-4 py-3 sm:px-6">
+            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm leading-relaxed text-red-800">{error}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <DialogClose asChild>
+                <button type="button" disabled={pending} className={secondary}>বাতিল</button>
+              </DialogClose>
+              <button type="submit" disabled={pending} className={primary}>
+                {pending ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function WorkArchive({ work }: { work: ManagedWork }) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function remove() {
+    if (pending) return;
+
+    setError("");
+    setPending(true);
+    try {
+      const result = await archiveWork(work.id);
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+
+      setOpen(false);
+      toast.success("কাজ আর্কাইভ হয়েছে।");
+      requestAnimationFrame(() => document.getElementById("new-work")?.focus());
+    } catch {
+      setError("কাজ আর্কাইভ করা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => {
+      if (pending) return;
+      if (next) setError("");
+      setOpen(next);
+    }}>
+      <DialogTrigger asChild>
+        <button type="button" aria-label={`${work.title} আর্কাইভ করুন`} title="আর্কাইভ করুন" className={danger}>
+          <Trash2 aria-hidden="true" className="size-4" />
+        </button>
+      </DialogTrigger>
+      <DialogContent closeLabel="আর্কাইভ ডায়ালগ বন্ধ করুন" className={`${dialogClass} max-w-md overflow-y-auto p-4 sm:p-6`}>
+        <DialogTitle className="pr-12 text-lg font-bold leading-snug text-slate-900">কাজটি আর্কাইভ করবেন?</DialogTitle>
+        <DialogDescription className="text-sm leading-relaxed text-slate-600 [overflow-wrap:anywhere]">
+          <strong>{work.title}</strong> সক্রিয় কাজ ও অ্যাডমিনের কাজের তালিকা থেকে সরে যাবে।
+        </DialogDescription>
+        {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <DialogClose asChild>
+            <button type="button" disabled={pending} className={secondary}>বাতিল</button>
+          </DialogClose>
+          <button type="button" disabled={pending} onClick={remove} className={`${buttonClass} bg-red-700 text-white hover:bg-red-800`}>
+            {pending ? "আর্কাইভ হচ্ছে…" : "আর্কাইভ করুন"}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function RetryWorks() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <button type="button" disabled={pending} onClick={() => startTransition(() => router.refresh())} className={secondary}>
+      <RefreshCw aria-hidden="true" className="size-4" />
+      {pending ? "লোড হচ্ছে…" : "আবার চেষ্টা করুন"}
+    </button>
+  );
+}

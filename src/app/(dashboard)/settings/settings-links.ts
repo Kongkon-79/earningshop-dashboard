@@ -4,7 +4,7 @@ export const settingsLinks = [
   {
     href: "/settings/personal-information",
     label: "ব্যক্তিগত তথ্য",
-    description: "আপনার অ্যাকাউন্টের যোগাযোগের তথ্য ও রেফারেল কোড দেখুন।",
+    description: "আপনার ব্যক্তিগত তথ্য দেখুন ও হালনাগাদ করুন।",
     icon: UserRound,
   },
   {
