@@ -2,10 +2,12 @@
 
 import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { archiveWork, saveWork } from "./work-actions";
+import ProductPhoto from "../../products/_components/product-photo";
+import { productImageHint } from "../../products/_components/product-image";
+import { archiveWork, loadWork, saveWork } from "./work-actions";
 import type { ManagedWork } from "./work-data";
 import { workDateInputValue } from "./work-format";
 
@@ -17,22 +19,43 @@ const danger = `${buttonClass} border border-red-200 bg-white text-red-700 shado
 const dialogClass = "w-[calc(100%_-_1.5rem)] max-h-[calc(100dvh_-_1.5rem)] rounded-2xl bg-[#faf9f5] sm:rounded-2xl motion-reduce:animate-none [&>button]:grid [&>button]:size-11 [&>button]:place-items-center";
 const fieldClass = "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700";
 
-const fieldNames = ["title", "description", "instructions", "reward", "deadlineAt", "image", "status"] as const;
+const fieldNames = ["title", "description", "instructions", "reward", "deadlineAt", "image", "url", "videoUrl", "status"] as const;
 
 export function WorkEditor({ work }: { work?: ManagedWork }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const status = work?.status ?? "active";
+  const [details, setDetails] = useState<ManagedWork>();
+  const [detailError, setDetailError] = useState("");
+  const detailRequest = useRef(0);
+  const saving = useRef(false);
+  const status = details?.status ?? "active";
+
+  async function readDetails(id: string) {
+    const request = ++detailRequest.current;
+    setDetails(undefined);
+    setDetailError("");
+
+    try {
+      const result = await loadWork(id);
+      if (request !== detailRequest.current) return;
+      if (result.success) setDetails(result.work);
+      else setDetailError(result.message);
+    } catch {
+      if (request === detailRequest.current) setDetailError("কাজের বিস্তারিত লোড করা যায়নি।");
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (saving.current || (work && !details)) return;
 
     const fields = new FormData(event.currentTarget);
-    if (work) {
-      const current = { ...work, reward: String(work.reward), deadlineAt: workDateInputValue(work.deadlineAt) };
+    const file = fields.get("imageFile");
+    if (typeof file !== "string" && !file?.size) fields.delete("imageFile");
+    if (details) {
+      const current = { ...details, reward: String(details.reward), deadlineAt: workDateInputValue(details.deadlineAt) };
       for (const name of fieldNames) {
         if (String(fields.get(name)).trim() === current[name].trim()) fields.delete(name);
       }
@@ -43,6 +66,7 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
     }
 
     setError("");
+    saving.current = true;
     setPending(true);
     try {
       const result = await saveWork(work?.id ?? null, fields);
@@ -57,14 +81,20 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
     } catch {
       setError("কাজ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
     } finally {
+      saving.current = false;
       setPending(false);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={(next) => {
-      if (pending) return;
-      if (next) setError("");
+      if (saving.current) return;
+      if (next) {
+        setError("");
+        if (work) void readDetails(work.id);
+      } else {
+        detailRequest.current++;
+      }
       setOpen(next);
     }}>
       <DialogTrigger asChild>
@@ -87,58 +117,79 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
           <DialogDescription className="sr-only">কাজের তথ্য দিয়ে সংরক্ষণ করুন।</DialogDescription>
         </div>
 
-        <form onSubmit={submit} noValidate aria-busy={pending} className="flex min-h-0 flex-col">
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
-            <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
-              <label className="block text-sm font-semibold text-slate-800">
-                কাজের নাম
-                <input name="title" placeholder="যেমন, প্রোডাক্ট রিভিউ" defaultValue={work?.title} required className={fieldClass} />
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                সংক্ষিপ্ত বর্ণনা
-                <textarea name="description" placeholder="কাজের সংক্ষিপ্ত বিবরণ লিখুন" defaultValue={work?.description} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                নির্দেশনা
-                <textarea name="instructions" placeholder="ইউজারকে কী করতে হবে লিখুন" defaultValue={work?.instructions} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                রিওয়ার্ড (৳)
-                <input name="reward" type="number" min="0" step="any" inputMode="decimal" placeholder="যেমন, ২০" defaultValue={work?.reward} required className={fieldClass} />
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                শেষ তারিখ
-                <input name="deadlineAt" type="date" defaultValue={workDateInputValue(work?.deadlineAt)} required className={fieldClass} />
-                <span className="mt-1 block text-xs font-normal text-slate-600">বাংলাদেশ সময় রাত ১১:৫৯ পর্যন্ত</span>
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                ছবির লিংক (ঐচ্ছিক)
-                <input name="image" type="url" dir="ltr" placeholder="https://example.com/image.jpg" defaultValue={work?.image} className={fieldClass} />
-                {work?.image && <span className="mt-1 block text-xs font-normal text-slate-600">ছবি বদলাতে নতুন লিংক দিন।</span>}
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                স্ট্যাটাস
-                <select name="status" defaultValue={status} className={fieldClass}>
-                  <option value="active">সক্রিয়</option>
-                  <option value="inactive">নিষ্ক্রিয়</option>
-                  {status !== "active" && status !== "inactive" && <option value={status}>{status}</option>}
-                </select>
-              </label>
-            </fieldset>
+        {work && !details ? (
+          <div className="space-y-3 p-5 text-sm text-slate-700">
+            <p role={detailError ? "alert" : "status"}>{detailError || "কাজের বিস্তারিত লোড হচ্ছে…"}</p>
+            {detailError && <button type="button" className={secondary} onClick={() => void readDetails(work.id)}>আবার চেষ্টা করুন</button>}
           </div>
-
-          <div className="shrink-0 space-y-2 border-t border-slate-200 bg-[#faf9f5] px-4 py-3 sm:px-6">
-            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm leading-relaxed text-red-800">{error}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <DialogClose asChild>
-                <button type="button" disabled={pending} className={secondary}>বাতিল</button>
-              </DialogClose>
-              <button type="submit" disabled={pending} className={primary}>
-                {pending ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
-              </button>
+        ) : (
+          <form onSubmit={submit} noValidate aria-busy={pending} className="flex min-h-0 flex-col">
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+              <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
+                <label className="block text-sm font-semibold text-slate-800">
+                  কাজের নাম
+                  <input name="title" placeholder="যেমন, প্রোডাক্ট রিভিউ" defaultValue={details?.title} required className={fieldClass} />
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  সংক্ষিপ্ত বর্ণনা
+                  <textarea name="description" placeholder="কাজের সংক্ষিপ্ত বিবরণ লিখুন" defaultValue={details?.description} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  নির্দেশনা
+                  <textarea name="instructions" placeholder="ইউজারকে কী করতে হবে লিখুন" defaultValue={details?.instructions} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  রিওয়ার্ড (৳)
+                  <input name="reward" type="number" min="0" step="any" inputMode="decimal" placeholder="যেমন, ২০" defaultValue={details?.reward} required className={fieldClass} />
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  শেষ তারিখ
+                  <input name="deadlineAt" type="date" defaultValue={workDateInputValue(details?.deadlineAt)} required className={fieldClass} />
+                  <span className="mt-1 block text-xs font-normal text-slate-600">বাংলাদেশ সময় রাত ১১:৫৯ পর্যন্ত</span>
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  কাজের লিংক (ঐচ্ছিক)
+                  <input name="url" type="url" dir="ltr" placeholder="https://example.com/task" defaultValue={details?.url} className={fieldClass} />
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  গাইড ভিডিওর লিংক (ঐচ্ছিক)
+                  <input name="videoUrl" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=..." defaultValue={details?.videoUrl} className={fieldClass} />
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  ছবির ফাইল (ঐচ্ছিক)
+                  <input name="imageFile" type="file" accept="image/*" className={fieldClass} />
+                  <span className="mt-1 block text-xs font-normal text-slate-600">{productImageHint} ফাইল বাছলে সেটিই ব্যবহার হবে।</span>
+                </label>
+                {details?.image && <ProductPhoto src={details.image} alt="কাজের বর্তমান ছবি" preview />}
+                <label className="block text-sm font-semibold text-slate-800">
+                  ছবির লিংক (ঐচ্ছিক)
+                  <input name="image" type="url" dir="ltr" placeholder="https://example.com/image.jpg" defaultValue={details?.image} className={fieldClass} />
+                  {details?.image && <span className="mt-1 block text-xs font-normal text-slate-600">ছবি বদলাতে নতুন লিংক দিন।</span>}
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">
+                  স্ট্যাটাস
+                  <select name="status" defaultValue={status} className={fieldClass}>
+                    <option value="active">সক্রিয়</option>
+                    <option value="inactive">নিষ্ক্রিয়</option>
+                    {status !== "active" && status !== "inactive" && <option value={status}>{status}</option>}
+                  </select>
+                </label>
+              </fieldset>
             </div>
-          </div>
-        </form>
+
+            <div className="shrink-0 space-y-2 border-t border-slate-200 bg-[#faf9f5] px-4 py-3 sm:px-6">
+              {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm leading-relaxed text-red-800">{error}</p>}
+              <div className="flex flex-wrap justify-end gap-2">
+                <DialogClose asChild>
+                  <button type="button" disabled={pending} className={secondary}>বাতিল</button>
+                </DialogClose>
+                <button type="submit" disabled={pending} className={primary}>
+                  {pending ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -149,10 +200,13 @@ export function WorkArchive({ work }: { work: ManagedWork }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
+  const saving = useRef(false);
+
   async function remove() {
-    if (pending) return;
+    if (saving.current) return;
 
     setError("");
+    saving.current = true;
     setPending(true);
     try {
       const result = await archiveWork(work.id);
@@ -167,13 +221,14 @@ export function WorkArchive({ work }: { work: ManagedWork }) {
     } catch {
       setError("কাজ আর্কাইভ করা যায়নি। আবার চেষ্টা করুন।");
     } finally {
+      saving.current = false;
       setPending(false);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={(next) => {
-      if (pending) return;
+      if (saving.current) return;
       if (next) setError("");
       setOpen(next);
     }}>

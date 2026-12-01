@@ -7,13 +7,14 @@ import UserDashboardSidebar from "./user-dash-sidebar";
 
 type DashboardShellProps = {
   fullName: string;
+  isSuperadmin: boolean;
   profileAvatar: ReactNode;
   initiallyCollapsed: boolean;
   sidebarCookieName: string;
   children: ReactNode;
 };
 
-export default function DashboardShell({ fullName, profileAvatar, initiallyCollapsed, sidebarCookieName, children }: DashboardShellProps) {
+export default function DashboardShell({ fullName, isSuperadmin, profileAvatar, initiallyCollapsed, sidebarCookieName, children }: DashboardShellProps) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
 
   function toggleSidebar() {
@@ -35,10 +36,10 @@ export default function DashboardShell({ fullName, profileAvatar, initiallyColla
         মূল কনটেন্টে যান
       </a>
       <aside id="desktop-dashboard-sidebar" className="sticky top-0 hidden h-dvh overflow-hidden border-r border-slate-200 bg-white lg:block">
-        <UserDashboardSidebar collapsed={collapsed} />
+        <UserDashboardSidebar collapsed={collapsed} isSuperadmin={isSuperadmin} />
       </aside>
       <div className="min-w-0">
-        <UserDashboardHeader fullName={fullName} profileAvatar={profileAvatar} sidebarCollapsed={collapsed} onToggleSidebar={toggleSidebar} />
+        <UserDashboardHeader fullName={fullName} isSuperadmin={isSuperadmin} profileAvatar={profileAvatar} sidebarCollapsed={collapsed} onToggleSidebar={toggleSidebar} />
         <main id="dashboard-content" tabIndex={-1} className="scroll-mt-32 px-[var(--dashboard-gutter)] pb-6 focus:outline-none lg:pb-10">
           {children}
         </main>

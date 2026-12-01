@@ -14,6 +14,7 @@ const desktopQuery = "(min-width: 1024px)";
 
 type UserDashboardHeaderProps = {
   fullName: string;
+  isSuperadmin: boolean;
   profileAvatar: ReactNode;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
@@ -21,7 +22,7 @@ type UserDashboardHeaderProps = {
 
 const menuButtonClass = "size-11 shrink-0 place-items-center rounded-xl border border-slate-200 text-teal-900 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700";
 
-export default function UserDashboardHeader({ fullName, profileAvatar, sidebarCollapsed, onToggleSidebar }: UserDashboardHeaderProps) {
+export default function UserDashboardHeader({ fullName, isSuperadmin, profileAvatar, sidebarCollapsed, onToggleSidebar }: UserDashboardHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -39,7 +40,8 @@ export default function UserDashboardHeader({ fullName, profileAvatar, sidebarCo
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, [open]);
 
-  const dashboardLink = dashboardLinks.find(({ href }) => href === pathname);
+  const dashboardLink = dashboardLinks.find(({ href }) => href === pathname)
+    ?? dashboardLinks.find(({ href }) => href === "/orders" && pathname.startsWith(href + "/"));
   const pageHeading = settingsLinks.find(({ href }) => href === pathname) ?? dashboardLink;
   const description = pageHeading?.description;
   const title = dashboardLink?.title ?? pageHeading?.label ?? "অ্যাডমিন ড্যাশবোর্ড";
@@ -72,7 +74,7 @@ export default function UserDashboardHeader({ fullName, profileAvatar, sidebarCo
             className="h-dvh w-[min(88vw,20rem)] overflow-hidden bg-white p-0 font-sans text-slate-900 motion-reduce:animate-none"
           >
             <SheetTitle className="sr-only">ড্যাশবোর্ড মেনু</SheetTitle>
-            <UserDashboardSidebar onNavigate={() => setOpen(false)} />
+            <UserDashboardSidebar isSuperadmin={isSuperadmin} onNavigate={() => setOpen(false)} />
           </SheetContent>
         </Sheet>
 

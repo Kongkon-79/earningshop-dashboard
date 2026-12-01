@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDashboardUser } from "@/lib/dashboard-auth";
-import { getProductImages, productRequest } from "./product-data";
-import { validateProductImage } from "./product-image";
+import { getManagedProduct, productRequest, type ManagedProduct } from "./product-data";
+import { validateProductImages } from "./product-image";
 
 const objectId = /^[a-f0-9]{24}$/i;
 const productForm = z.strictObject({
@@ -22,13 +22,23 @@ const productForm = z.strictObject({
 
 const productUpdate = productForm.partial();
 
-type ActionResult = { success: true } | { success: false; message: string };
+type ActionFailure = { success: false; message: string };
+type ActionResult = { success: true } | ActionFailure;
 
-function responseError(status: number, fallback: string): ActionResult {
+function responseError(status: number, fallback: string): ActionFailure {
   if (status === 404) return { success: false, message: "প্রোডাক্টটি পাওয়া যায়নি।" };
   if (status === 401 || status === 403) return { success: false, message: "প্রোডাক্ট বদলানোর অনুমতি পাওয়া যায়নি।" };
   if (status === 400) return { success: false, message: "প্রোডাক্টের দাম, টোকেন ও অন্যান্য তথ্য যাচাই করুন।" };
   return { success: false, message: fallback };
+}
+
+export async function loadProduct(id: string): Promise<{ success: true; product: ManagedProduct } | ActionFailure> {
+  const { accessToken } = await getDashboardUser();
+  if (!objectId.test(id)) return responseError(404, "");
+  const result = await getManagedProduct(accessToken, id);
+  return result.ok
+    ? { success: true, product: result.product }
+    : responseError(result.status, "প্রোডাক্টের বিস্তারিত লোড করা যায়নি।");
 }
 
 export async function saveProduct(id: string | null, formData: FormData): Promise<ActionResult> {
@@ -43,14 +53,12 @@ export async function saveProduct(id: string | null, formData: FormData): Promis
     return { success: false, message: input.error.issues[0]?.message ?? "প্রোডাক্টের তথ্য যাচাই করুন।" };
   }
 
-  const image = formData.get("image");
-  if (typeof image === "string") {
-    return { success: false, message: "একটি ছবির ফাইল বেছে নিন।" };
-  }
-  if (image) {
-    const message = validateProductImage(image);
-    if (message) return { success: false, message };
-  }
+  const entries = formData.getAll("image");
+  const images = entries.filter((entry): entry is File => typeof entry !== "string");
+  if (images.length !== entries.length) return { success: false, message: "ছবিগুলো ফাইল হিসেবে বেছে নিন।" };
+  const imageError = validateProductImages(images);
+  if (imageError) return { success: false, message: imageError };
+  const hasImages = images.length > 0;
 
   const { name, description, category, originalPrice, discountPrice, rewardTokens, tokenPrice, status } = input.data;
   const fields = {
@@ -66,25 +74,23 @@ export async function saveProduct(id: string | null, formData: FormData): Promis
   const removals = new Set(formData.getAll("removeImage").filter((entry): entry is string => typeof entry === "string"));
   const fallback = "প্রোডাক্ট সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।";
 
-  if (id && image && tokenPrice === null) {
+  if (id && hasImages && tokenPrice === null) {
     return { success: false, message: "টোকেন মূল্য সরানোর পরিবর্তনটি আগে সংরক্ষণ করুন। এরপর নতুন ছবি আপলোড করুন।" };
   }
-  if (id && !image && !removals.size && Object.keys(input.data).length === 0) return { success: true };
+  if (id && !hasImages && !removals.size && Object.keys(input.data).length === 0) return { success: true };
 
   try {
     let body: FormData | (typeof fields & { image?: string[] }) = fields;
-    if (image) {
+    if (hasImages) {
       body = new FormData();
       for (const [key, value] of Object.entries(fields)) {
         if (value !== undefined && value !== null) body.set(key, String(value));
       }
-      body.set("image", image, image.name);
+      for (const image of images) body.append("image", image, image.name);
     } else if (id && removals.size) {
-      const currentImages = await getProductImages(accessToken, id);
-      if (!currentImages) {
-        return { success: false, message: "বর্তমান ছবির তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।" };
-      }
-      body = { ...fields, image: currentImages.filter((source) => !removals.has(source)) };
+      const current = await getManagedProduct(accessToken, id);
+      if (!current.ok) return responseError(current.status, "বর্তমান ছবির তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।");
+      body = { ...fields, image: current.product.images.filter((source) => !removals.has(source)) };
     }
     const response = await productRequest(id ? `/product/${id}` : "/product", accessToken, {
       method: id ? "PATCH" : "POST",

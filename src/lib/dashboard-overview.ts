@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { backendApiUrl } from "./backend-url";
 
-const balanceResponse = z.object({
-  success: z.literal(true),
-  data: z.object({ balance: z.number(), currency: z.literal("BDT") }),
-});
-
 const countResponse = z.object({
   success: z.literal(true),
   meta: z.object({ total: z.number().int().nonnegative() }),
@@ -41,13 +36,8 @@ async function readOverviewData<T>(
   }
 }
 
-export async function getTaskRewardBalance(accessToken: string) {
-  const reward = await readOverviewData(balanceResponse, "/task/rewards/balance", accessToken);
-  return reward?.data.balance ?? null;
-}
-
 export async function getAdminOverview(accessToken: string) {
-  const [users, submissions] = await Promise.all([
+  const [users, submissions, orders] = await Promise.all([
     readOverviewData(countResponse, "/user", accessToken, { role: "user", limit: "1" }),
     readOverviewData(pendingSubmissionsResponse, "/task/submissions", accessToken, {
       status: "pending",
@@ -55,11 +45,13 @@ export async function getAdminOverview(accessToken: string) {
       sortOrder: "desc",
       limit: "4",
     }),
+    readOverviewData(countResponse, "/order", accessToken, { status: "pending", limit: "1" }),
   ]);
 
   return {
     totalUsers: users?.meta.total ?? null,
     pendingCount: submissions?.meta.total ?? null,
     pendingSubmissions: submissions?.data ?? null,
+    pendingOrders: orders?.meta.total ?? null,
   };
 }

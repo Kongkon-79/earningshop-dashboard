@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { deleteProduct, saveProduct } from "./product-actions";
+import { deleteProduct, loadProduct, saveProduct } from "./product-actions";
 import type { ManagedProduct } from "./product-data";
 import ProductPhoto from "./product-photo";
-import { productImageHint, validateProductImage } from "./product-image";
+import { validateProductImages } from "./product-image";
 
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 const buttonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold disabled:opacity-60 ${focusClass}`;
@@ -25,68 +25,76 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
   const imageHintId = useId();
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [removedImages, setRemovedImages] = useState<string[]>([]);
-  const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>();
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [details, setDetails] = useState<ManagedProduct>();
+  const [detailError, setDetailError] = useState("");
+  const detailRequest = useRef(0);
+  const saving = useRef(false);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const status = product?.status || "active";
+  const status = details?.status || "active";
   const defaults = {
-    name: product?.name ?? "",
-    description: product?.description ?? "",
-    category: product?.category || "Baby Products",
-    originalPrice: product?.originalPrice ?? "",
-    discountPrice: product?.discountPrice ?? "",
-    rewardTokens: product?.rewardTokens ?? 0,
-    tokenPrice: product?.tokenPrice ?? "",
+    name: details?.name ?? "",
+    description: details?.description ?? "",
+    category: details?.category || "Baby Products",
+    originalPrice: details?.originalPrice ?? "",
+    discountPrice: details?.discountPrice ?? "",
+    rewardTokens: details?.rewardTokens ?? 0,
+    tokenPrice: details?.tokenPrice ?? "",
     status,
   };
   const title = product ? "প্রোডাক্ট সম্পাদনা" : "নতুন প্রোডাক্ট";
-  const imageName = selectedImage?.name;
-  const savedImage = product?.images.find((source) => !removedImages.includes(source));
-  const selectedPreview = selectedImage ? previewUrl : undefined;
-  const previewSource = selectedPreview ?? savedImage;
+  const hasNewImages = selectedImages.length > 0;
+  const imageNames = selectedImages.map((image) => image.name).join(", ");
+  const previews = hasNewImages ? previewUrls : (details?.images ?? []).filter((source) => !removedImages.includes(source));
 
   useEffect(() => {
-    if (!open || !selectedImage || validateProductImage(selectedImage)) {
-      setPreviewUrl(undefined);
-      return;
-    }
+    const urls = open ? selectedImages.map((image) => URL.createObjectURL(image)) : [];
+    setPreviewUrls(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [open, selectedImages]);
 
-    const source = URL.createObjectURL(selectedImage);
-    setPreviewUrl(source);
-    return () => URL.revokeObjectURL(source);
-  }, [open, selectedImage]);
-
-  function removePreview() {
-    if (selectedImage) {
-      if (imageInputRef.current) imageInputRef.current.value = "";
-      setSelectedImage(null);
-    } else if (savedImage) {
-      setRemovedImages((current) => [...current, savedImage]);
+  async function readDetails(id: string) {
+    const request = ++detailRequest.current;
+    setDetails(undefined);
+    setDetailError("");
+    try {
+      const result = await loadProduct(id);
+      if (request !== detailRequest.current) return;
+      if (result.success) setDetails(result.product);
+      else setDetailError(result.message);
+    } catch {
+      if (request === detailRequest.current) setDetailError("প্রোডাক্টের বিস্তারিত লোড করা যায়নি।");
     }
+  }
+
+  function removePreview(source: string, index: number) {
+    if (hasNewImages) setSelectedImages((current) => current.filter((_, position) => position !== index));
+    else setRemovedImages((current) => [...current, source]);
     setError("");
     imageInputRef.current?.focus();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (saving.current || (product && !details)) return;
     const fields = new FormData(event.currentTarget);
-    if (product) {
+    if (details) {
       for (const [name, initial] of Object.entries(defaults)) {
         if (String(fields.get(name)).trim() === String(initial).trim()) fields.delete(name);
       }
     }
-    const image = fields.get("image");
-    if (image && typeof image !== "string" && image.name) {
-      const imageError = validateProductImage(image);
+    fields.delete("image");
+    if (hasNewImages) {
+      const imageError = validateProductImages(selectedImages);
       if (imageError) {
         setError(imageError);
         return;
       }
+      for (const image of selectedImages) fields.append("image", image, image.name);
     } else {
-      fields.delete("image");
       for (const source of removedImages) fields.append("removeImage", source);
     }
 
@@ -96,6 +104,7 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     }
 
     setError("");
+    saving.current = true;
     setPending(true);
     try {
       const result = await saveProduct(product?.id ?? null, fields);
@@ -109,17 +118,21 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     } catch {
       setError("প্রোডাক্ট সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
     } finally {
+      saving.current = false;
       setPending(false);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={(next) => {
-      if (pending) return;
+      if (saving.current) return;
       if (next) {
         setError("");
-        setSelectedImage(null);
+        setSelectedImages([]);
         setRemovedImages([]);
+        if (product) void readDetails(product.id);
+      } else {
+        detailRequest.current++;
       }
       setOpen(next);
     }}>
@@ -137,6 +150,12 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
       <DialogContent closeLabel="প্রোডাক্ট ফর্ম বন্ধ করুন" className={dialogClass}>
         <DialogTitle className="pr-12 text-xl font-bold leading-snug text-slate-900">{title}</DialogTitle>
         <DialogDescription className="sr-only">প্রোডাক্টের তথ্য দিয়ে সংরক্ষণ করুন।</DialogDescription>
+        {product && !details ? (
+          <div className="space-y-3 py-2 text-sm text-slate-700">
+            <p role={detailError ? "alert" : "status"}>{detailError || "প্রোডাক্টের বিস্তারিত লোড হচ্ছে…"}</p>
+            {detailError && <button type="button" className={secondaryClass} onClick={() => void readDetails(product.id)}>আবার চেষ্টা করুন</button>}
+          </div>
+        ) : (
         <form onSubmit={submit} aria-busy={pending} className="min-w-0">
           <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
             <label className="block text-sm font-semibold text-slate-800">
@@ -177,45 +196,48 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
                   type="file"
                   name="image"
                   accept="image/*"
+                  multiple
                   aria-describedby={imageHintId}
                   onChange={(event) => {
-                    const file = event.currentTarget.files?.[0] ?? null;
-                    setSelectedImage(file);
-                    setError(file ? validateProductImage(file) ?? "" : "");
+                    const files = Array.from(event.currentTarget.files ?? []);
+                    const error = validateProductImages(files);
+                    if (error) {
+                      event.currentTarget.value = "";
+                      setError(error);
+                      return;
+                    }
+                    setSelectedImages(files);
+                    setError("");
                   }}
                   className="absolute inset-0 size-full cursor-pointer opacity-0"
                 />
                 <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-emerald-800">
                   <ImagePlus className="size-4" /> ছবি বাছুন
                 </span>
-                <span aria-hidden="true" title={imageName || undefined} className="min-w-0 flex-[1_1_7rem] truncate text-xs font-normal text-slate-600">
-                  {imageName || "কোনো ফাইল বাছাই করা হয়নি"}
+                <span aria-live="polite" title={imageNames || undefined} className="min-w-0 flex-[1_1_7rem] truncate text-xs font-normal text-slate-600">
+                  {imageNames || "কোনো ফাইল বাছাই করা হয়নি"}
                 </span>
               </span>
               <span id={imageHintId} className="mt-1 block text-xs font-normal text-slate-600">
-                {productImageHint}
-                {Boolean(product?.images.length) && " নতুন ছবি বাছলে আগের ছবিগুলো বদলে যাবে।"}
+                সব ছবির মোট আকার সর্বোচ্চ ৪ এমবি।
+                {Boolean(details?.images.length) && " নতুন ছবি বাছলে আগের ছবিগুলো বদলে যাবে।"}
               </span>
             </label>
-            {(previewSource || selectedImage) && (
-              <div className="relative min-w-0">
-                <ProductPhoto
-                  src={previewSource}
-                  alt={selectedPreview ? "নির্বাচিত প্রোডাক্টের ছবি" : "বর্তমান প্রোডাক্টের ছবি"}
-                  preview
-                />
-                <button
-                  type="button"
-                  onClick={removePreview}
-                  aria-label={selectedImage ? "নির্বাচিত ছবি বাতিল করুন" : "সংরক্ষিত ছবি সরান"}
-                  title={selectedImage ? "নির্বাচিত ছবি বাতিল করুন" : "সংরক্ষিত ছবি সরান"}
-                  className={`absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm hover:border-red-200 hover:bg-red-50 hover:text-red-700 ${focusClass}`}
-                >
-                  <X aria-hidden="true" className="size-4" />
-                </button>
+            {previews.length > 0 && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {previews.map((source, index) => (
+                  <div key={source} className="relative min-w-0">
+                    <ProductPhoto src={source} alt={(hasNewImages ? "নির্বাচিত ছবি " : "সংরক্ষিত ছবি ") + (index + 1).toLocaleString("bn-BD")} preview />
+                    <button type="button" onClick={() => removePreview(source, index)}
+                      aria-label={`${(index + 1).toLocaleString("bn-BD")} নম্বর ছবি সরান`}
+                      className={`absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm hover:bg-red-50 hover:text-red-700 ${focusClass}`}>
+                      <X aria-hidden="true" className="size-4" />
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
-            {removedImages.length > 0 && !selectedImage && (
+            {removedImages.length > 0 && !hasNewImages && (
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-amber-50 px-3 py-1 text-sm text-amber-950">
                 <p role="status">সংরক্ষণ করলে সরানো ছবি তালিকা থেকে বাদ যাবে।</p>
                 <button
@@ -249,6 +271,7 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
             </button>
           </div>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

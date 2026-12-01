@@ -1,6 +1,6 @@
 import {
   Banknote, BriefcaseBusiness, ChartNoAxesColumnIncreasing, CirclePlay,
-  ClipboardCheck, Inbox, LayoutDashboard, Package, Settings, ShoppingBag, UsersRound,
+  ClipboardCheck, Inbox, LayoutDashboard, Package, Settings, ShieldCheck, ShoppingBag, UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -10,6 +10,7 @@ type DashboardLink = {
   icon: LucideIcon;
   title?: string;
   description?: string;
+  superadminOnly?: boolean;
 };
 
 export const dashboardLinks: DashboardLink[] = [
@@ -27,7 +28,12 @@ export const dashboardLinks: DashboardLink[] = [
     description: "ইউজারের স্ট্যাটাস, ব্যালেন্স ও রেফারেল কোড দেখুন।",
     icon: UsersRound,
   },
-  { href: "/submissions", label: "জমা যাচাই", icon: ClipboardCheck },
+  {
+    href: "/submissions",
+    label: "জমা যাচাই",
+    description: "জমা দেওয়া স্ক্রিনশট দেখে কাজ অনুমোদন বা প্রত্যাখ্যান করুন।",
+    icon: ClipboardCheck,
+  },
   {
     href: "/works",
     label: "কাজ",
@@ -50,7 +56,20 @@ export const dashboardLinks: DashboardLink[] = [
     icon: ShoppingBag,
   },
   { href: "/packages", label: "প্যাকেজ", icon: Package },
-  { href: "/orders", label: "অর্ডার", icon: Inbox },
+  {
+    href: "/orders",
+    label: "অর্ডার",
+    title: "অর্ডার ম্যানেজ",
+    description: "পেমেন্ট যাচাই, অর্ডার নিশ্চিতকরণ ও ডেলিভারি স্ট্যাটাস পরিচালনা করুন।",
+    icon: Inbox,
+  },
+  {
+    href: "/admin-permissions",
+    label: "অ্যাডমিন অনুমতি",
+    description: "অর্ডার, কাজ ও জমা যাচাইয়ের জন্য অ্যাডমিনদের অনুমতি সেট করুন।",
+    icon: ShieldCheck,
+    superadminOnly: true,
+  },
   { href: "/withdraw", label: "উইথড্র", icon: Banknote },
   { href: "/reports", label: "রিপোর্ট", icon: ChartNoAxesColumnIncreasing },
   { href: "/settings", label: "সেটিংস", icon: Settings },

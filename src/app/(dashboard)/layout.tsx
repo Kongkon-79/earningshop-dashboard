@@ -17,6 +17,7 @@ export default async function UserDashboardLayout({ children }: { children: Reac
   return (
     <DashboardShell
       fullName={user.fullName}
+      isSuperadmin={user.role === "superadmin"}
       profileAvatar={
         <Suspense fallback={<ProfileAvatar className="size-9 sm:size-10" />}>
           <DashboardProfileAvatar />

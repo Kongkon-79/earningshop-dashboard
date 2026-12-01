@@ -1,29 +1,15 @@
-﻿import { Wallet } from "lucide-react";
-import { getDashboardUser } from "@/lib/dashboard-auth";
-import { getTaskRewardBalance } from "@/lib/dashboard-overview";
+import { ArrowRight, Wallet } from "lucide-react";
+import Link from "next/link";
 
-const numberFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
-
-export default async function BalanceContainer() {
-  const user = await getDashboardUser();
-  const balance = await getTaskRewardBalance(user.accessToken);
-
+export default function BalanceContainer() {
   return (
-    <div className="pt-[var(--dashboard-gutter)]">
-      <section aria-labelledby="reward-balance-title" className="flex max-w-lg items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-900">
-          <Wallet aria-hidden="true" className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <h2 id="reward-balance-title" className="font-semibold text-slate-800">কাজের রিওয়ার্ড ব্যালেন্স</h2>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-teal-950 [overflow-wrap:anywhere]">
-            {balance === null ? "—" : `৳${numberFormat.format(balance)}`}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            {balance === null ? "ব্যালেন্সের তথ্য পাওয়া যায়নি।" : "অনুমোদিত কাজ থেকে জমা হওয়া রিওয়ার্ড।"}
-          </p>
-        </div>
-      </section>
-    </div>
+    <section aria-labelledby="reward-balance-title" className="mt-[var(--dashboard-gutter)] max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <Wallet aria-hidden="true" className="size-6 text-teal-800" />
+      <h2 id="reward-balance-title" className="mt-2 font-bold text-slate-900">কাজের রিওয়ার্ড</h2>
+      <p className="mt-1 text-sm text-slate-600">প্রত্যেক ইউজার নিজের ড্যাশবোর্ডে রিওয়ার্ড ব্যালেন্স দেখতে পারেন।</p>
+      <Link href="/submissions?status=approved" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-teal-800 hover:underline focus-visible:outline-teal-700">
+        অনুমোদিত জমা দেখুন <ArrowRight aria-hidden="true" className="size-4" />
+      </Link>
+    </section>
   );
 }

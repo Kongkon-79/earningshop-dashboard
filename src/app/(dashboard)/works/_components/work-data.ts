@@ -11,9 +11,11 @@ const workRecord = z.object({
   reward: z.number().nonnegative(),
   deadlineAt: z.string().nullish(),
   image: z.string().nullish(),
+  url: z.string().nullish(),
+  videoUrl: z.string().nullish(),
   status: z.string().nullish(),
   createdAt: z.string().nullish(),
-}).transform(({ _id, title, description, instructions, reward, deadlineAt, image, status, createdAt }) => ({
+}).transform(({ _id, title, description, instructions, reward, deadlineAt, image, url, videoUrl, status, createdAt }) => ({
   id: _id,
   title,
   description: description ?? "",
@@ -21,6 +23,8 @@ const workRecord = z.object({
   reward,
   deadlineAt: deadlineAt ?? "",
   image: image ?? "",
+  url: url ?? "",
+  videoUrl: videoUrl ?? "",
   status: status || "active",
   createdAt: createdAt ?? "",
 }));
@@ -38,18 +42,18 @@ type WorkList = { kind: "ready"; items: ManagedWork[]; total: number } | { kind:
 export function workRequest(accessToken: string, options: {
   id?: string;
   method?: "POST" | "PATCH" | "DELETE";
-  body?: string;
+  body?: string | FormData;
   query?: URLSearchParams;
 } = {}) {
   return fetch(backendApiUrl(options.id ? `/task/${options.id}` : "/task", options.query), {
     method: options.method ?? "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(typeof options.body === "string" ? { "Content-Type": "application/json" } : {}),
     },
     body: options.body,
     cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(options.body instanceof FormData ? 25000 : 12000),
   });
 }
 
@@ -65,5 +69,20 @@ export async function getManagedWorks(accessToken: string, page: number): Promis
     return { kind: "ready", items: parsed.data.data, total: parsed.data.meta.total };
   } catch {
     return { kind: "error" };
+  }
+}
+
+const workDetail = z.object({ success: z.literal(true), data: workRecord });
+
+export async function getManagedWork(accessToken: string, id: string) {
+  try {
+    const response = await workRequest(accessToken, { id });
+    if (!response.ok) return { ok: false as const, status: response.status };
+
+    const parsed = workDetail.safeParse(await response.json());
+    if (!parsed.success || parsed.data.data.id !== id) return { ok: false as const, status: 502 };
+    return { ok: true as const, work: parsed.data.data };
+  } catch {
+    return { ok: false as const, status: 502 };
   }
 }

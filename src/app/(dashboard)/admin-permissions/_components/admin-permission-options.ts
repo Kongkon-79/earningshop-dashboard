@@ -1,0 +1,17 @@
+export const adminPermissionOptions = [
+  {
+    value: "orders.manage",
+    label: "অর্ডার পরিচালনা",
+    description: "অর্ডার দেখুন, পেমেন্ট যাচাই করুন এবং ডেলিভারির স্ট্যাটাস বদলান।",
+  },
+  {
+    value: "tasks.manage",
+    label: "কাজ পরিচালনা",
+    description: "কাজের তালিকা দেখুন, কাজ যোগ করুন এবং সম্পাদনা করুন।",
+  },
+  {
+    value: "submissions.manage",
+    label: "জমা যাচাই",
+    description: "কাজের জমা অনুমোদন, প্রত্যাখ্যান ও মুছে ফেলার অনুমতি দিন।",
+  },
+] as const;

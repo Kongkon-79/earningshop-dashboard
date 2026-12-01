@@ -51,19 +51,23 @@ export function productRequest(path: string, accessToken: string, options?: {
     },
     body: json ? JSON.stringify(body) : body instanceof FormData ? body : undefined,
     cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(body instanceof FormData ? 25000 : 12000),
   });
 }
 
-export async function getProductImages(accessToken: string, id: string) {
-  const response = await productRequest(`/product/${id}`, accessToken);
-  if (!response.ok) return null;
+const productDetail = z.object({ success: z.literal(true), data: productRecord });
 
-  const parsed = z.object({
-    success: z.literal(true),
-    data: z.object({ image: z.array(z.string()).nullish() }),
-  }).safeParse(await response.json());
-  return parsed.success ? parsed.data.data.image ?? [] : null;
+export async function getManagedProduct(accessToken: string, id: string) {
+  try {
+    const response = await productRequest(`/product/${id}`, accessToken);
+    if (!response.ok) return { ok: false as const, status: response.status };
+
+    const { data } = productDetail.parse(await response.json());
+    if (data.id.toLowerCase() !== id.toLowerCase()) return { ok: false as const, status: 502 };
+    return { ok: true as const, product: data };
+  } catch {
+    return { ok: false as const, status: 502 };
+  }
 }
 
 export async function getProducts(accessToken: string, page: number) {

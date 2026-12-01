@@ -1,0 +1,224 @@
+"use client";
+
+import { ArrowUpRight, Check, ClipboardCheck, ImageOff, LoaderCircle, RefreshCw, Trash2, X } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { loadSubmission, reviewSubmission, type ReviewFailure } from "./submission-actions";
+import type { AdminSubmission, SubmissionDecision } from "./submission-data";
+
+const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
+const secondary = cn(button, "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-teal-700");
+const approveButton = cn(button, "bg-emerald-800 text-white hover:bg-emerald-900 focus-visible:outline-emerald-700");
+const rejectButton = cn(button, "border border-red-200 bg-red-50 text-red-800 hover:bg-red-100 focus-visible:outline-red-700");
+
+export function ReloadSubmissions() {
+  const router = useRouter();
+  const [refreshing, startTransition] = useTransition();
+  return (
+    <button type="button" className={secondary} disabled={refreshing} onClick={() => startTransition(() => router.refresh())}>
+      <RefreshCw aria-hidden="true" className="size-4" />
+      {refreshing ? "লোড হচ্ছে…" : "আবার চেষ্টা করুন"}
+    </button>
+  );
+}
+
+export default function SubmissionReview({ submission: row }: { submission: AdminSubmission }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"review" | "reject" | "delete">("review");
+  const [submission, setSubmission] = useState<AdminSubmission>();
+  const [detailError, setDetailError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<ReviewFailure>();
+  const [imageFailed, setImageFailed] = useState(false);
+  const inFlight = useRef(false);
+  const detailRequest = useRef(0);
+  const reviewBlocked = error?.reason === "permission" || error?.reason === "session" || error?.reason === "forbidden";
+  const canReview = !reviewBlocked && submission?.status === "pending";
+  const canDelete = !reviewBlocked && (canReview || submission?.status === "rejected");
+
+  async function readDetails() {
+    const request = ++detailRequest.current;
+    setSubmission(undefined);
+    setDetailError("");
+    try {
+      const result = await loadSubmission(row.id);
+      if (request !== detailRequest.current) return;
+      if (result.success) setSubmission(result.submission);
+      else setDetailError(result.message);
+    } catch {
+      if (request === detailRequest.current) setDetailError("জমার বিস্তারিত লোড করা যায়নি।");
+    }
+  }
+
+  function changeOpen(next: boolean) {
+    if (inFlight.current) return;
+    if (next) {
+      setError(undefined);
+      setMode("review");
+      setImageFailed(false);
+      void readDetails();
+    } else {
+      detailRequest.current++;
+    }
+    setOpen(next);
+  }
+
+  async function decide(decision: SubmissionDecision, note?: string) {
+    if (inFlight.current || !submission || !(decision === "delete" ? canDelete : canReview)) return;
+    inFlight.current = true;
+    setSaving(true);
+    setError(undefined);
+
+    try {
+      const result = await reviewSubmission(submission.id, decision, note);
+      if (!result.success) {
+        if (result.reason === "stale") {
+          setOpen(false);
+          toast.error(result.message);
+          router.refresh();
+        } else {
+          setError(result);
+        }
+        return;
+      }
+
+      setOpen(false);
+      toast.success({
+        approve: "জমাটি অনুমোদন করা হয়েছে।",
+        reject: "জমাটি প্রত্যাখ্যান করা হয়েছে।",
+        delete: "জমাটি মুছে ফেলা হয়েছে।",
+      }[decision]);
+    } catch {
+      setError({ success: false, reason: "error", message: "রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।" });
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+  }
+
+  function reject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const note = new FormData(event.currentTarget).get("note");
+    void decide("reject", typeof note === "string" ? note : undefined);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={changeOpen}>
+      <DialogTrigger asChild>
+        <button type="button" className={secondary}>
+          <ClipboardCheck aria-hidden="true" className="size-4" />
+          {row.status === "pending" ? "জমা যাচাই করুন" : "জমা দেখুন"}
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        closeLabel="জমার বিস্তারিত বন্ধ করুন"
+        className="max-h-[calc(100dvh_-_1.5rem)] w-[calc(100%_-_1.5rem)] max-w-xl overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 sm:rounded-2xl [&>button]:grid [&>button]:size-10 [&>button]:place-items-center"
+      >
+        <div className="min-w-0 space-y-1.5 pr-12">
+          <DialogTitle className="leading-snug [overflow-wrap:anywhere]">{submission?.taskTitle ?? row.taskTitle}</DialogTitle>
+          <DialogDescription className="[overflow-wrap:anywhere]">
+            {submission?.userName ?? row.userName ?? "ইউজারের নাম পাওয়া যায়নি"}
+          </DialogDescription>
+        </div>
+
+        {!submission ? (
+          <div className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+            <p role={detailError ? "alert" : "status"}>{detailError || "জমার বিস্তারিত লোড হচ্ছে…"}</p>
+            {detailError && <button type="button" className={secondary} onClick={() => void readDetails()}>আবার চেষ্টা করুন</button>}
+          </div>
+        ) : submission.imageUrl && !imageFailed ? (
+          <div className="relative h-[clamp(8rem,38dvh,24rem)] min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <Image src={submission.imageUrl} alt="জমা দেওয়া স্ক্রিনশট" fill unoptimized sizes="(min-width: 640px) 540px, 90vw" className="object-contain" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+          </div>
+        ) : (
+          <p className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+            <ImageOff aria-hidden="true" className="size-4" />
+            {imageFailed ? "স্ক্রিনশটের প্রিভিউ লোড হয়নি।" : "স্ক্রিনশট পাওয়া যায়নি।"}
+          </p>
+        )}
+
+        {submission?.imageUrl && (
+          <a href={submission.imageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm text-sm font-semibold text-teal-800 underline-offset-4 hover:underline focus-visible:outline-teal-700">
+            স্ক্রিনশট নতুন ট্যাবে খুলুন <ArrowUpRight aria-hidden="true" className="size-4" />
+          </a>
+        )}
+
+        {submission?.note && <p className="whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm text-slate-800 [overflow-wrap:anywhere]">{submission.note}</p>}
+        {error && (
+          <div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-900">
+            <p className="font-semibold">{error.message}</p>
+            {error.reason === "permission" && (
+              <>
+                <p>সুপার অ্যাডমিনকে <code className="text-xs font-semibold">submissions.manage</code> অনুমতি দিতে বলুন। অনুমতি পেলে জমাটি আবার খুলুন।</p>
+                <p>অ্যাডমিন আইডি <code className="select-all text-xs [overflow-wrap:anywhere]">{error.adminId}</code></p>
+              </>
+            )}
+            {(error.reason === "session" || error.reason === "forbidden") && (
+              <Link href="/login" className={secondary}>লগইন পেজে যান</Link>
+            )}
+          </div>
+        )}
+
+        {mode === "delete" && canDelete && (
+          <div className="space-y-3 border-t border-slate-200 pt-4">
+            <p className="text-sm text-slate-700">এই জমাটি মুছে ফেলবেন?</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={saving} className={secondary} onClick={() => { setError(undefined); setMode("review"); }}>ফিরে যান</button>
+              <button type="button" disabled={saving} className={cn(button, "bg-red-700 text-white hover:bg-red-800 focus-visible:outline-red-700")} onClick={() => void decide("delete")}>
+                {saving ? <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> : <Trash2 aria-hidden="true" className="size-4" />}
+                {saving ? "মোছা হচ্ছে…" : "মুছে ফেলুন"}
+              </button>
+            </div>
+          </div>
+        )}
+        {mode === "reject" && canReview && (
+          <form onSubmit={reject} aria-busy={saving} className="space-y-3 border-t border-slate-200 pt-4">
+            <label className="block text-sm font-semibold text-slate-900">
+              প্রত্যাখ্যানের কারণ (ঐচ্ছিক)
+              <textarea
+                name="note"
+                maxLength={500}
+                rows={3}
+                disabled={saving}
+                placeholder="ইউজার কী সংশোধন করবে তা লিখুন"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 p-2.5 text-sm font-normal focus-visible:outline-teal-700"
+              />
+            </label>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={saving} className={secondary} onClick={() => { setError(undefined); setMode("review"); }}>ফিরে যান</button>
+              <button type="submit" disabled={saving} className={cn(button, "bg-red-700 text-white hover:bg-red-800 focus-visible:outline-red-700")}>
+                {saving ? <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> : <X aria-hidden="true" className="size-4" />}
+                {saving ? "সংরক্ষণ হচ্ছে…" : "প্রত্যাখ্যান নিশ্চিত করুন"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {mode === "review" && canDelete && (
+          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+            <button type="button" disabled={saving} className={secondary} onClick={() => { setError(undefined); setMode("delete"); }}>
+              <Trash2 aria-hidden="true" className="size-4" /> জমা মুছুন
+            </button>
+            {canReview && (
+              <>
+                <button type="button" disabled={saving} className={rejectButton} onClick={() => { setError(undefined); setMode("reject"); }}>
+                  <X aria-hidden="true" className="size-4" /> প্রত্যাখ্যান
+                </button>
+                <button type="button" disabled={saving} className={approveButton} onClick={() => void decide("approve")}>
+                  {saving ? <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> : <Check aria-hidden="true" className="size-4" />}
+                  {saving ? "সংরক্ষণ হচ্ছে…" : "অনুমোদন করুন"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

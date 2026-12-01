@@ -12,7 +12,7 @@ import { dashboardLinks } from "./dashboard-links";
 
 const itemClass = "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium leading-snug";
 
-export default function UserDashboardSidebar({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+export default function UserDashboardSidebar({ collapsed = false, isSuperadmin, onNavigate }: { collapsed?: boolean; isSuperadmin: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const linkClass = cn(itemClass, collapsed && "justify-center px-0");
   const labelClass = collapsed ? "sr-only" : undefined;
@@ -70,7 +70,7 @@ export default function UserDashboardSidebar({ collapsed = false, onNavigate }: 
       </div>
 
       <nav aria-label="ড্যাশবোর্ড ন্যাভিগেশন" className="-mx-1 mt-1 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-y-contain px-1 py-1 lg:mt-2 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
-        {dashboardLinks.map(({ href, label, icon: Icon }) => {
+        {dashboardLinks.filter((link) => isSuperadmin || !link.superadminOnly).map(({ href, label, icon: Icon }) => {
           const current = pathname === href;
           const inSection = href !== "/" && pathname.startsWith(`${href}/`);
           return (

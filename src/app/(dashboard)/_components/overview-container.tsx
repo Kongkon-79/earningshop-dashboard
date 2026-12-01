@@ -33,12 +33,12 @@ function OverviewPanel({ id, title, href, linkLabel, children }: {
 
 export default async function OverviewContainer() {
   const { accessToken } = await getDashboardUser();
-  const { totalUsers, pendingCount, pendingSubmissions } = await getAdminOverview(accessToken);
+  const { totalUsers, pendingCount, pendingSubmissions, pendingOrders } = await getAdminOverview(accessToken);
   const metrics = [
     { label: "মোট ইউজার", value: totalUsers, icon: UsersRound, highlight: true },
     { label: "পেন্ডিং জমা", value: pendingCount, icon: ClipboardCheck },
     { label: "পেন্ডিং উইথড্র", value: null, icon: Banknote },
-    { label: "নতুন অর্ডার", value: null, icon: Inbox },
+    { label: "নতুন অর্ডার", value: pendingOrders, icon: Inbox },
   ];
 
   return (
