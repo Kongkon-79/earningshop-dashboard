@@ -13,7 +13,7 @@ const responseSchema = z.object({
   success: z.literal(true),
   data: z.object({ adminId: adminIdSchema, permissions: permissionsSchema }),
 });
-const uncertainResult = "অনুমতি সংরক্ষণের ফল নিশ্চিত করা যায়নি। ওই অ্যাডমিনের অর্ডার অ্যাক্সেস আবার যাচাই করুন।";
+const uncertainResult = "অনুমতি সংরক্ষণের ফল নিশ্চিত করা যায়নি। ওই অ্যাডমিনের অনুমতি আবার যাচাই করুন।";
 
 export async function saveAdminPermissions(form: FormData): Promise<{ success: boolean; message: string }> {
   const user = await getDashboardUser();

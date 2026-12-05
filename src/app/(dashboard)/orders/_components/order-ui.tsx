@@ -3,9 +3,10 @@ import Link from "next/link";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
 import type { AdminOrder, OrderStatus } from "./order-data";
+import OrderAccessNotice from "./order-access-notice";
 
 export const orderStatusLabels = {
-  pending: "অপেক্ষমাণ",
+  pending: "নতুন",
   confirmed: "নিশ্চিত",
   shipped: "পাঠানো হয়েছে",
   delivered: "ডেলিভারি হয়েছে",
@@ -16,19 +17,28 @@ export const paymentLabels = { cod: "ক্যাশ অন ডেলিভা�
 export const paymentStatuses = { pending: "যাচাইয়ের অপেক্ষায়", verified: "যাচাই হয়েছে", refunded: "ফেরত দেওয়া হয়েছে" };
 export const orderZones = { inside_dhaka: "ঢাকার ভেতরে", outside_dhaka: "ঢাকার বাইরে" };
 
-const badge = {
-  pending: "bg-amber-50 text-amber-900",
-  confirmed: "bg-blue-50 text-blue-800",
-  shipped: "bg-indigo-50 text-indigo-800",
-  delivered: "bg-emerald-50 text-emerald-900",
-  cancelled: "bg-red-50 text-red-800",
+const badgeClass = "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-relaxed";
+const orderBadgeStyle = {
+  pending: "border-amber-200 bg-amber-50 text-amber-900",
+  confirmed: "border-sky-200 bg-sky-50 text-sky-800",
+  shipped: "border-indigo-200 bg-indigo-50 text-indigo-800",
+  delivered: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  cancelled: "border-red-200 bg-red-50 text-red-800",
+} satisfies Record<OrderStatus, string>;
+const paymentBadgeStyle = {
+  pending: "border-amber-200 bg-amber-50 text-amber-900",
+  verified: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  refunded: "border-slate-200 bg-slate-50 text-slate-700",
+} satisfies Record<AdminOrder["paymentStatus"], string>;
+
+const dateFormats = {
+  date: new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" }),
+  dateTime: new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }),
 };
 
-const date = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
-
-export function orderDate(value?: string | null) {
+export function orderDate(value?: string | null, format: keyof typeof dateFormats = "date") {
   const time = value ? Date.parse(value) : Number.NaN;
-  return Number.isNaN(time) ? undefined : date.format(time);
+  return Number.isNaN(time) ? undefined : dateFormats[format].format(time);
 }
 
 export function formatTokens(tokens: number) {
@@ -43,13 +53,21 @@ export const linkClass = "inline-flex min-h-11 items-center justify-center gap-2
 export const orderCard = "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
 
 export function OrderBadge({ status }: { status: OrderStatus }) {
-  return <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-semibold", badge[status])}>{orderStatusLabels[status]}</span>;
+  return <span className={cn(badgeClass, orderBadgeStyle[status])}>{orderStatusLabels[status]}</span>;
+}
+
+export function PaymentBadge({ paymentMethod, paymentStatus }: Pick<AdminOrder, "paymentMethod" | "paymentStatus">) {
+  let label: string = paymentStatuses[paymentStatus];
+  if (paymentStatus === "verified") label = "পেমেন্ট যাচাই হয়েছে";
+  if (paymentStatus === "pending" && paymentMethod === "cod") label = "ক্যাশ বাকি";
+  return <span className={cn(badgeClass, paymentBadgeStyle[paymentStatus])}>{label}</span>;
 }
 
 export function OrdersNotice({ status, retryHref, adminId }: { status?: number; retryHref?: string; adminId?: string }) {
+  if (status === 403) return <OrderAccessNotice adminId={adminId} retryHref={retryHref} />;
+
   const messages: Record<number, string> = {
     401: "সেশন শেষ হয়েছে। আবার লগইন করুন।",
-    403: "এই অ্যাকাউন্টে অর্ডার দেখার অনুমতি পাওয়া যায়নি।",
     404: "অর্ডারটি পাওয়া যায়নি।",
   };
   return (
@@ -58,18 +76,8 @@ export function OrdersNotice({ status, retryHref, adminId }: { status?: number; 
       <p role={status ? "alert" : "status"} className="font-semibold text-slate-700">
         {status ? messages[status] ?? "অর্ডারের তথ্য লোড করা যায়নি।" : "এই তালিকায় কোনো অর্ডার নেই।"}
       </p>
-      {status === 403 && (
-        <div className="max-w-md space-y-1.5 text-sm text-slate-600">
-          {adminId ? (
-            <>
-              <p>এই অ্যাডমিন আইডির জন্য সুপার অ্যাডমিনকে <span className="font-semibold">orders.manage</span> অনুমতি দিতে বলুন।</p>
-              <p>অ্যাডমিন আইডি <bdi className="select-all break-all font-semibold text-slate-800">{adminId}</bdi></p>
-            </>
-          ) : <p>সুপার অ্যাডমিন অ্যাকাউন্টের স্ট্যাটাস যাচাই করে আবার লগইন করুন।</p>}
-        </div>
-      )}
       {status === 401 ? <Link href="/login" className={linkClass}>লগইন করুন</Link>
-        : status && (status === 403 || status >= 500) && retryHref ? <a href={retryHref} className={linkClass}>আবার চেষ্টা করুন</a> : null}
+        : status && status >= 500 && retryHref ? <a href={retryHref} className={linkClass}>আবার চেষ্টা করুন</a> : null}
     </div>
   );
 }

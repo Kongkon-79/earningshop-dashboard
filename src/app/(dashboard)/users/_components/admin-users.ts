@@ -3,7 +3,7 @@ import { backendApiUrl } from "@/lib/backend-url";
 
 export const usersPerPage = 12;
 
-const userListResponse = z.object({
+export const userListResponse = z.object({
   success: z.literal(true),
   meta: z.object({ total: z.number().int().nonnegative() }),
   data: z.array(z.object({
@@ -11,7 +11,9 @@ const userListResponse = z.object({
     fullName: z.string().trim().min(1),
     email: z.string().trim().min(1),
     status: z.string().nullish(),
+    role: z.string().nullish(),
     referralCode: z.string().nullish(),
+    referredBy: z.string().nullish(),
     createdAt: z.string().nullish(),
     balance: z.number().nullish(),
   })),

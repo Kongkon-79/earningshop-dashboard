@@ -14,4 +14,14 @@ export const adminPermissionOptions = [
     label: "জমা যাচাই",
     description: "কাজের জমা অনুমোদন, প্রত্যাখ্যান ও মুছে ফেলার অনুমতি দিন।",
   },
+  {
+    value: "packages.manage",
+    label: "প্যাকেজ পরিচালনা",
+    description: "প্যাকেজ তৈরি ও সম্পাদনা এবং পারচেজের পেমেন্ট যাচাইয়ের অনুমতি দিন।",
+  },
+  {
+    value: "withdrawals.manage",
+    label: "উইথড্র পরিচালনা",
+    description: "উইথড্র রিকোয়েস্ট দেখুন, পেমেন্ট রেকর্ড করুন এবং রিকোয়েস্ট প্রত্যাখ্যান করুন।",
+  },
 ] as const;

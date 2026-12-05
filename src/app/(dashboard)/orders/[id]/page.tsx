@@ -25,7 +25,18 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
               </div>
               <OrderBadge status={order.orderStatus} />
             </div>
-            <OrderControls key={order.orderStatus + order.paymentStatus} order={{ _id: order._id, orderStatus: order.orderStatus, paymentStatus: order.paymentStatus, paymentMethod: order.paymentMethod }} />
+            <OrderControls
+              key={order.orderStatus + order.paymentStatus}
+              order={{
+                _id: order._id,
+                orderStatus: order.orderStatus,
+                paymentStatus: order.paymentStatus,
+                paymentMethod: order.paymentMethod,
+                totalPrice: order.totalPrice,
+                senderPhone: order.senderPhone,
+                transactionId: order.transactionId,
+              }}
+            />
           </div>
           <div className="grid gap-4 xl:grid-cols-2">
             <div className={orderCard}>
