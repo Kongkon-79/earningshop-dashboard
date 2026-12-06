@@ -1,5 +1,5 @@
-import SectionPlaceholder from "../_components/section-placeholder";
+import ReportsContainer from "./_components/reports-container";
 
 export default function ReportsPage() {
-  return <SectionPlaceholder />;
+  return <ReportsContainer />;
 }

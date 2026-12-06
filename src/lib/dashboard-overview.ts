@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getOverviewTotals } from "./backend-dashboard";
 import { backendApiUrl } from "./backend-url";
 
 const countResponse = z.object({
@@ -37,21 +38,27 @@ async function readOverviewData<T>(
 }
 
 export async function getAdminOverview(accessToken: string) {
-  const [users, submissions, orders] = await Promise.all([
-    readOverviewData(countResponse, "/user", accessToken, { role: "user", limit: "1" }),
+  const [totals, submissions] = await Promise.all([
+    getOverviewTotals(accessToken),
     readOverviewData(pendingSubmissionsResponse, "/task/submissions", accessToken, {
       status: "pending",
       sortBy: "createdAt",
       sortOrder: "desc",
       limit: "4",
     }),
-    readOverviewData(countResponse, "/order", accessToken, { status: "pending", limit: "1" }),
   ]);
 
+  const [users, orders] = totals.ok ? [null, null] : await Promise.all([
+    readOverviewData(countResponse, "/user", accessToken, { role: "user", limit: "1" }),
+    readOverviewData(countResponse, "/order", accessToken, { status: "pending", limit: "1" }),
+  ]);
+  const overview = totals.ok ? totals.data : null;
   return {
-    totalUsers: users?.meta.total ?? null,
-    pendingCount: submissions?.meta.total ?? null,
+    totalUsers: overview?.totalUsers ?? users?.meta.total ?? null,
+    pendingCount: overview?.pendingSubmissions ?? submissions?.meta.total ?? null,
     pendingSubmissions: submissions?.data ?? null,
-    pendingOrders: orders?.meta.total ?? null,
+    pendingOrders: overview?.pendingOrders ?? orders?.meta.total ?? null,
+    pendingWithdrawals: overview?.pendingWithdrawals ?? null,
+    pendingPackagePurchases: overview?.pendingPackagePurchases ?? null,
   };
 }

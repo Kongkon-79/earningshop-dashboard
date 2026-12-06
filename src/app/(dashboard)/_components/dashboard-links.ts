@@ -1,6 +1,6 @@
 import {
   Banknote, BriefcaseBusiness, ChartNoAxesColumnIncreasing, CirclePlay,
-  ClipboardCheck, Inbox, LayoutDashboard, Package, Settings, ShieldCheck, ShoppingBag, UsersRound,
+  ClipboardCheck, GitBranch, Inbox, LayoutDashboard, Package, ReceiptText, Settings, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -12,6 +12,16 @@ type DashboardLink = {
   description?: string;
   superadminOnly?: boolean;
 };
+
+export const referralHref = "/referral";
+export const generationHref = "/generation";
+
+export const accountDashboardLinks: DashboardLink[] = [
+  { href: referralHref, label: "রেফারেল", description: "আপনার রেফারেল লিংক ও সরাসরি সদস্যদের দেখুন।", icon: Share2 },
+  { href: generationHref, label: "জেনারেশন ট্রি", description: "আপনার নিজের রেফারেল নেটওয়ার্কের পাঁচটি জেনারেশন দেখুন।", icon: GitBranch },
+  { href: "/balance", label: "ইউজার ওয়ালেট", description: "ইউজারদের মোট ওয়ালেট ব্যালেন্স ও উইথড্রের হিসাব দেখুন।", icon: Wallet },
+  { href: "/transactions", label: "লেনদেন", icon: ReceiptText },
+];
 
 export const dashboardLinks: DashboardLink[] = [
   {
@@ -25,7 +35,7 @@ export const dashboardLinks: DashboardLink[] = [
     href: "/users",
     label: "ইউজার",
     title: "ইউজার লিস্ট",
-    description: "ইউজারের স্ট্যাটাস ও রেফারেল কোড দেখুন এবং লক বা আনলক করুন।",
+    description: "ইউজার তৈরি করুন এবং অ্যাকাউন্টের তথ্য ও স্ট্যাটাস পরিচালনা করুন।",
     icon: UsersRound,
   },
   {
@@ -72,7 +82,7 @@ export const dashboardLinks: DashboardLink[] = [
   {
     href: "/admin-permissions",
     label: "অ্যাডমিন অনুমতি",
-    description: "অর্ডার, কাজ, জমা যাচাই, প্যাকেজ ও উইথড্র পরিচালনার অনুমতি দিন।",
+    description: "ড্যাশবোর্ডের বিভিন্ন অংশের জন্য অ্যাডমিনদের অনুমতি দিন।",
     icon: ShieldCheck,
     superadminOnly: true,
   },
@@ -83,6 +93,11 @@ export const dashboardLinks: DashboardLink[] = [
     description: "ম্যানুয়ালি পেমেন্ট সম্পন্ন করে রিকোয়েস্ট পেইড চিহ্নিত করুন।",
     icon: Banknote,
   },
-  { href: "/reports", label: "রিপোর্ট", icon: ChartNoAxesColumnIncreasing },
+  {
+    href: "/reports",
+    label: "রিপোর্ট",
+    description: "কাজের রিওয়ার্ড, উইথড্র ও যাচাইকৃত পেমেন্টের সারসংক্ষেপ।",
+    icon: ChartNoAxesColumnIncreasing,
+  },
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ];

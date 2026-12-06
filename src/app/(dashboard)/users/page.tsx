@@ -3,7 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { cn } from "@/lib/utils";
+import ConfirmDelete from "../_components/confirm-delete";
 import { getAdminUsers, usersPerPage } from "./_components/admin-users";
+import CreateUserButton from "./_components/create-user-button";
+import { deleteUserAccount } from "./_components/user-account-actions";
 import UserStatusButton from "./_components/user-status-button";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
@@ -37,31 +40,34 @@ export default async function UsersPage({ searchParams }: {
   return (
     <div className="mx-auto max-w-[86rem] space-y-4 pt-[var(--dashboard-gutter)] [container-type:inline-size]">
       {canList && (
-        <form
-          action="/users"
-          role="search"
-          aria-label="ইউজার খুঁজুন"
-          className="flex min-h-11 w-full max-w-[27rem] items-center rounded-xl border border-slate-200 bg-[#faf9f5] pr-2 shadow-sm focus-within:ring-2 focus-within:ring-teal-700 sm:min-h-12"
-        >
-          <button type="submit" aria-label="সার্চ করুন" className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
-            <Search aria-hidden="true" className="size-4" />
-          </button>
-          <input
-            key={query}
-            type="search"
-            name="q"
-            aria-label="নাম বা ইমেইল দিয়ে খুঁজুন"
-            placeholder="নাম বা ইমেইল দিয়ে খুঁজুন"
-            defaultValue={query}
-            maxLength={100}
-            className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-slate-900 placeholder:text-slate-500 focus:outline-none sm:min-h-12 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <Link href="/users" aria-label="সার্চ মুছুন" className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
-              <X aria-hidden="true" className="size-4" />
-            </Link>
-          )}
-        </form>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <form
+            action="/users"
+            role="search"
+            aria-label="ইউজার খুঁজুন"
+            className="flex min-h-11 w-full max-w-[27rem] items-center rounded-xl border border-slate-200 bg-[#faf9f5] pr-2 shadow-sm focus-within:ring-2 focus-within:ring-teal-700 sm:min-h-12"
+          >
+            <button type="submit" aria-label="সার্চ করুন" className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+              <Search aria-hidden="true" className="size-4" />
+            </button>
+            <input
+              key={query}
+              type="search"
+              name="q"
+              aria-label="নাম বা ইমেইল দিয়ে খুঁজুন"
+              placeholder="নাম বা ইমেইল দিয়ে খুঁজুন"
+              defaultValue={query}
+              maxLength={100}
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-slate-900 placeholder:text-slate-500 focus:outline-none sm:min-h-12 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query && (
+              <Link href="/users" aria-label="সার্চ মুছুন" className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+                <X aria-hidden="true" className="size-4" />
+              </Link>
+            )}
+          </form>
+          <CreateUserButton />
+        </div>
       )}
 
       {result?.users.length ? (
@@ -113,6 +119,15 @@ export default async function UsersPage({ searchParams }: {
                       locked={isLocked}
                       canManage={user.role === "user" && (isActive || isLocked)}
                     />
+                    {user.role === "user" && user._id !== admin.id && (
+                      <ConfirmDelete
+                        title="ইউজার অ্যাকাউন্ট মুছে ফেলবেন?"
+                        description={user.fullName + " (" + user.email + ") এর অ্যাকাউন্ট স্থায়ীভাবে মুছে যাবে।"}
+                        triggerLabel={user.fullName + " এর অ্যাকাউন্ট মুছুন"}
+                        successMessage="ইউজার অ্যাকাউন্ট মুছে ফেলা হয়েছে।"
+                        deleteAction={deleteUserAccount.bind(null, user._id)}
+                      />
+                    )}
                   </div>
                 </li>
               );

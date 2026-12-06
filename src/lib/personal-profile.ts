@@ -19,6 +19,8 @@ export type AccountProfile = ProfileFields & {
   id: string;
   email: string;
   emailVerified: boolean;
+  role?: string;
+  status?: string;
   referralCode: string;
   profilePicture: string;
 };

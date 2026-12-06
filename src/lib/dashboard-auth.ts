@@ -14,6 +14,12 @@ export const getDashboardUser = cache(async () => {
 
 export const getDashboardProfile = cache(async () => {
   const user = await getDashboardUser();
-  const profile = await getAccountProfile(user.accessToken);
+  const profile = await getAccountProfile(user.accessToken, user.role === "superadmin" ? user.id : undefined);
   return profile?.id === user.id ? profile : null;
 });
+
+export async function getActiveDashboardAdmin() {
+  const user = await getDashboardUser();
+  const profile = await getDashboardProfile().catch(() => null);
+  return profile?.role === user.role && profile.status === "active" ? user : null;
+}

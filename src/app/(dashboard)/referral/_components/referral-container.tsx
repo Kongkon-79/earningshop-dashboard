@@ -1,41 +1,49 @@
-﻿import { Info, UsersRound } from "lucide-react";
+import { ArrowRight, UsersRound } from "lucide-react";
+import Link from "next/link";
+import { getGenerationLevel } from "@/lib/backend-generations";
 import { getDashboardUser } from "@/lib/dashboard-auth";
+import { generationHref } from "../../_components/dashboard-links";
+import DashboardListState from "../../_components/dashboard-list-state";
 import DashboardReferralCard from "../../_components/dashboard-referral-card";
+import GenerationMembers from "../../_components/generation-members";
 
 export default async function ReferralContainer() {
   const user = await getDashboardUser();
+  const directReferrals = await getGenerationLevel(user.accessToken, 1);
 
   return (
     <div className="grid gap-[var(--dashboard-gutter)] pt-[var(--dashboard-gutter)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="grid content-start gap-3 sm:gap-4">
+      <div className="grid min-w-0 content-start gap-3 sm:gap-4">
         <DashboardReferralCard referralCode={user.referralCode} />
-
-        <aside className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 sm:p-5">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-800" />
-          <p>রেফারেল বোনাস স্বয়ংক্রিয়ভাবে যোগ হয় না। অ্যাডমিন যাচাই করে ম্যানুয়ালি ব্যালেন্সে যোগ করবেন।</p>
-        </aside>
       </div>
 
-      <section aria-labelledby="direct-referrals-title" className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:p-6">
+      <section aria-labelledby="direct-referrals-title" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 id="direct-referrals-title" className="text-lg font-bold leading-snug text-slate-900 sm:text-xl">
             সরাসরি রেফারেল
           </h2>
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-teal-50 text-sm font-bold text-teal-900">
-            <span aria-hidden="true">—</span>
-            <span className="sr-only">রেফারেলের সংখ্যা পাওয়া যায়নি</span>
+          <span className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-full bg-teal-50 px-2.5 text-sm font-bold tabular-nums text-teal-900">
+            {directReferrals ? (
+              <>{directReferrals.members.length.toLocaleString("bn-BD")}<span className="sr-only"> জন</span></>
+            ) : (
+              <><span aria-hidden="true">—</span><span className="sr-only">রেফারেলের সংখ্যা পাওয়া যায়নি</span></>
+            )}
           </span>
         </div>
 
-        <div className="mt-4 flex min-h-52 flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center sm:min-h-60">
-          <span className="grid size-12 place-items-center rounded-xl bg-slate-100 text-slate-600">
-            <UsersRound aria-hidden="true" className="size-6" />
-          </span>
-          <p className="mt-4 font-semibold text-slate-900">রেফারেলের তালিকা এখনো উপলভ্য নেই</p>
-          <p className="mt-1 max-w-sm text-sm leading-relaxed text-slate-600">
-            আপনার রেফারেল লিংক কপি করে অন্যদের সঙ্গে শেয়ার করুন।
-          </p>
-        </div>
+        {directReferrals?.members.length ? (
+          <GenerationMembers members={directReferrals.members} />
+        ) : (
+          <DashboardListState
+            icon={<UsersRound className="size-5" />}
+            message={directReferrals ? "এখনও কেউ আপনার রেফারেল লিংকে যোগ দেননি।" : "সরাসরি রেফারেল লোড করা যায়নি।"}
+            retry={!directReferrals}
+          />
+        )}
+
+        <Link href={generationHref} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg text-sm font-semibold text-teal-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+          জেনারেশন ট্রি দেখুন <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
       </section>
     </div>
   );

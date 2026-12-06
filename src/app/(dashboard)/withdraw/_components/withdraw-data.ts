@@ -58,9 +58,9 @@ export function withdrawalRequest(accessToken: string, path: string, { query, bo
   });
 }
 
-export async function getAdminWithdrawals(accessToken: string, page: number, status: WithdrawalFilter) {
+export async function getAdminWithdrawals(accessToken: string, page: number, status: WithdrawalFilter, limit = withdrawalsPerPage) {
   try {
-    const query = new URLSearchParams({ status, page: String(page), limit: String(withdrawalsPerPage) });
+    const query = new URLSearchParams({ status, page: String(page), limit: String(limit) });
     const response = await withdrawalRequest(accessToken, withdrawalPath, { query });
     if (!response.ok) return { ok: false as const, status: response.status };
 

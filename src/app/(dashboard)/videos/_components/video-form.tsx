@@ -2,10 +2,10 @@
 
 import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { deleteVideo, saveVideo } from "./video-actions";
+import { deleteVideo, loadVideo, saveVideo } from "./video-actions";
 import type { ManagedVideo } from "./video-data";
 
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -23,16 +23,44 @@ export function VideoEditor({ video }: { video?: ManagedVideo }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const status = video?.status ?? "active";
+  const [details, setDetails] = useState<ManagedVideo>();
+  const [detailError, setDetailError] = useState("");
+  const detailRequest = useRef(0);
+  const status = details?.status ?? "active";
+
+  async function readDetails(id: string) {
+    const request = ++detailRequest.current;
+    setDetails(undefined);
+    setDetailError("");
+    try {
+      const result = await loadVideo(id);
+      if (request !== detailRequest.current) return;
+      if (result.success) setDetails(result.video);
+      else setDetailError(result.message);
+    } catch {
+      if (request === detailRequest.current) setDetailError("ভিডিওর বিস্তারিত লোড করা যায়নি।");
+    }
+  }
+
+  function changeOpen(next: boolean) {
+    if (pending) return;
+    if (next) {
+      setError("");
+      if (video) void readDetails(video.id);
+    } else {
+      detailRequest.current++;
+    }
+    setOpen(next);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || (video && !details)) return;
 
     const fields = new FormData(event.currentTarget);
-    if (video) {
+    if (details) {
       for (const name of fieldNames) {
-        if (String(fields.get(name)).trim() === video[name].trim()) fields.delete(name);
+        if (String(fields.get(name)).trim() === details[name].trim()) fields.delete(name);
       }
       if (Array.from(fields.keys()).length === 0) {
         setOpen(false);
@@ -60,11 +88,7 @@ export function VideoEditor({ video }: { video?: ManagedVideo }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (pending) return;
-      if (next) setError("");
-      setOpen(next);
-    }}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         {video ? (
           <button type="button" aria-label={`${video.title} সম্পাদনা করুন`} title="সম্পাদনা করুন" className={secondary}>
@@ -85,24 +109,30 @@ export function VideoEditor({ video }: { video?: ManagedVideo }) {
           <DialogDescription className="sr-only">ভিডিওর তথ্য ও লিংক দিয়ে সংরক্ষণ করুন।</DialogDescription>
         </div>
 
+        {video && !details ? (
+          <div className="space-y-3 px-4 py-4 text-sm text-slate-700 sm:px-6">
+            <p role={detailError ? "alert" : "status"}>{detailError || "ভিডিওর বিস্তারিত লোড হচ্ছে…"}</p>
+            {detailError && <button type="button" className={secondary} onClick={() => void readDetails(video.id)}>আবার চেষ্টা করুন</button>}
+          </div>
+        ) : (
         <form onSubmit={submit} noValidate aria-busy={pending} className="flex min-h-0 flex-col">
           <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
             <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
               <label className="block text-sm font-semibold text-slate-800">
                 ভিডিওর নাম
-                <input name="title" placeholder="যেমন, কীভাবে কাজ জমা দেবেন" defaultValue={video?.title} required className={fieldClass} />
+                <input name="title" placeholder="যেমন, কীভাবে কাজ জমা দেবেন" defaultValue={details?.title} required className={fieldClass} />
               </label>
               <label className="block text-sm font-semibold text-slate-800">
                 বর্ণনা
-                <textarea name="description" placeholder="ভিডিওতে কী দেখানো হয়েছে লিখুন" defaultValue={video?.description} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
+                <textarea name="description" placeholder="ভিডিওতে কী দেখানো হয়েছে লিখুন" defaultValue={details?.description} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
               </label>
               <label className="block text-sm font-semibold text-slate-800">
                 YouTube / ভিডিও লিংক
-                <input name="videoUrl" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=..." defaultValue={video?.videoUrl} required className={fieldClass} />
+                <input name="videoUrl" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=..." defaultValue={details?.videoUrl} required className={fieldClass} />
               </label>
               <label className="block text-sm font-semibold text-slate-800">
                 থাম্বনেইল লিংক (ঐচ্ছিক)
-                <input name="thumbnailUrl" type="url" dir="ltr" placeholder="https://example.com/thumbnail.jpg" defaultValue={video?.thumbnailUrl} className={fieldClass} />
+                <input name="thumbnailUrl" type="url" dir="ltr" placeholder="https://example.com/thumbnail.jpg" defaultValue={details?.thumbnailUrl} className={fieldClass} />
               </label>
               <label className="block text-sm font-semibold text-slate-800">
                 স্ট্যাটাস
@@ -127,6 +157,7 @@ export function VideoEditor({ video }: { video?: ManagedVideo }) {
             </div>
           </div>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

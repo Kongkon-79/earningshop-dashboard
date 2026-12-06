@@ -1,17 +1,20 @@
-﻿import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { createAuthOptions } from "@/lib/auth";
 import { BackendAuthError, changePasswordWithBackend } from "@/lib/backend-auth";
 import { changePasswordSchema } from "@/lib/change-password";
 
 export async function POST(request: Request) {
-  const session = await getServerSession(createAuthOptions());
-  const accessToken = session?.user?.accessToken;
-  if (!accessToken) {
+  const user = (await getServerSession(createAuthOptions()))?.user;
+  if (!user?.accessToken) {
     return NextResponse.json(
       { success: false, message: "সেশন শেষ হয়েছে। আবার লগইন করুন।" },
       { status: 401 },
     );
+  }
+
+  if (user.role !== "admin") {
+    return NextResponse.json({ success: false, message: "এই অ্যাকাউন্টের জন্য পাসওয়ার্ড রিসেট করুন।" }, { status: 403 });
   }
 
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
@@ -32,7 +35,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const message = await changePasswordWithBackend(input.data, accessToken);
+    const message = await changePasswordWithBackend(input.data, user.accessToken);
     return NextResponse.json({ success: true, message });
   } catch (error) {
     if (error instanceof BackendAuthError && error.status >= 400 && error.status < 500) {

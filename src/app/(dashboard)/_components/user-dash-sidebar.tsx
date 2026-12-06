@@ -46,28 +46,19 @@ export default function UserDashboardSidebar({ collapsed = false, isSuperadmin, 
         />
       </Link>
 
-      <div
-        title="ব্যালেন্সের তথ্য পাওয়া যায়নি"
+      <Link
+        href="/balance"
+        prefetch={false}
+        onClick={onNavigate}
+        title={collapsed ? "ইউজার ওয়ালেট" : undefined}
         className={cn(
-          "mt-2 shrink-0 rounded-2xl bg-slate-900 text-white",
-          collapsed ? "grid min-h-11 place-items-center" : "px-4 py-3 [@media(max-height:400px)]:px-3 [@media(max-height:400px)]:py-1.5",
+          "mt-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700",
+          collapsed ? "justify-center" : "px-4 py-3 [@media(max-height:400px)]:py-1.5",
         )}
       >
-        {collapsed ? (
-          <>
-            <Wallet aria-hidden="true" className="size-5 text-slate-200" />
-            <span className="sr-only">ব্যালেন্সের তথ্য পাওয়া যায়নি</span>
-          </>
-        ) : (
-          <dl>
-            <dt className="text-xs font-medium text-slate-300">ব্যালেন্স</dt>
-            <dd className="mt-0.5 text-xl font-bold leading-none">
-              <span aria-hidden="true">—</span>
-              <span className="sr-only">তথ্য পাওয়া যায়নি</span>
-            </dd>
-          </dl>
-        )}
-      </div>
+        <Wallet aria-hidden="true" className="size-5 shrink-0 text-slate-200" />
+        <span className={cn("text-sm font-semibold", labelClass)}>ইউজার ওয়ালেট</span>
+      </Link>
 
       <nav aria-label="ড্যাশবোর্ড ন্যাভিগেশন" className="-mx-1 mt-1 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-y-contain px-1 py-1 lg:mt-2 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
         {dashboardLinks.filter((link) => isSuperadmin || !link.superadminOnly).map(({ href, label, icon: Icon }) => {

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { getAdminOverview } from "@/lib/dashboard-overview";
 import { cn } from "@/lib/utils";
+import { getAdminWithdrawals, getWithdrawerNames } from "../withdraw/_components/withdraw-data";
 
 const numberFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
 
@@ -33,11 +34,17 @@ function OverviewPanel({ id, title, href, linkLabel, children }: {
 
 export default async function OverviewContainer() {
   const { accessToken } = await getDashboardUser();
-  const { totalUsers, pendingCount, pendingSubmissions, pendingOrders } = await getAdminOverview(accessToken);
+  const [overview, withdrawals] = await Promise.all([
+    getAdminOverview(accessToken),
+    getAdminWithdrawals(accessToken, 1, "pending", 4),
+  ]);
+  const { totalUsers, pendingCount, pendingSubmissions, pendingOrders, pendingPackagePurchases } = overview;
+  const pendingWithdrawals = withdrawals.ok ? withdrawals.data : null;
+  const names = pendingWithdrawals ? await getWithdrawerNames(accessToken, pendingWithdrawals) : null;
   const metrics = [
     { label: "মোট ইউজার", value: totalUsers, icon: UsersRound, highlight: true },
     { label: "পেন্ডিং জমা", value: pendingCount, icon: ClipboardCheck },
-    { label: "পেন্ডিং উইথড্র", value: null, icon: Banknote },
+    { label: "পেন্ডিং উইথড্র", value: overview.pendingWithdrawals ?? (withdrawals.ok ? withdrawals.meta.total : null), icon: Banknote },
     { label: "নতুন অর্ডার", value: pendingOrders, icon: Inbox },
   ];
 
@@ -103,12 +110,39 @@ export default async function OverviewContainer() {
         <OverviewPanel
           id="withdraw-requests-title"
           title="উইথড্র রিকোয়েস্ট"
-          href="/withdraw"
+          href="/withdraw?status=pending"
           linkLabel="উইথড্র পেজ দেখুন"
         >
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">উইথড্র রিকোয়েস্টের তথ্য পাওয়া যায়নি।</p>
+          {pendingWithdrawals?.length ? (
+            <ul className="mt-2 divide-y divide-slate-100">
+              {pendingWithdrawals.map(({ _id, userId, phoneNumber, amount }) => (
+                <li key={_id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
+                  <div className="min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">
+                    <p className="font-semibold leading-snug text-slate-900">{names?.get(userId) ?? "উইথড্র রিকোয়েস্ট"}</p>
+                    <p className="mt-0.5 text-sm text-slate-600"><bdi dir="ltr">{phoneNumber}</bdi></p>
+                  </div>
+                  <span className="ml-auto min-w-0 text-right text-sm font-semibold tabular-nums text-emerald-800 [overflow-wrap:anywhere]">
+                    ৳ {numberFormat.format(amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              {withdrawals.ok ? "পেন্ডিং উইথড্র নেই।" : withdrawals.status === 403
+                ? "রিকোয়েস্ট দেখতে withdrawals.manage অনুমতি প্রয়োজন।" : "উইথড্র রিকোয়েস্টের তথ্য পাওয়া যায়নি।"}
+            </p>
+          )}
         </OverviewPanel>
       </div>
+      {pendingPackagePurchases !== null && (
+        <Link href="/packages" prefetch={false} className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-semibold text-slate-800 hover:border-teal-300 hover:bg-teal-50 focus-visible:outline-teal-700">
+          <span>যাচাইয়ের অপেক্ষায় প্যাকেজ পারচেজ</span>
+          <span className="inline-flex items-center gap-2 text-emerald-800">
+            {numberFormat.format(pendingPackagePurchases)} <ArrowRight aria-hidden="true" className="size-4" />
+          </span>
+        </Link>
+      )}
     </div>
   );
 }

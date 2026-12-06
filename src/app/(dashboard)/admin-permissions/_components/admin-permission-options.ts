@@ -24,4 +24,14 @@ export const adminPermissionOptions = [
     label: "উইথড্র পরিচালনা",
     description: "উইথড্র রিকোয়েস্ট দেখুন, পেমেন্ট রেকর্ড করুন এবং রিকোয়েস্ট প্রত্যাখ্যান করুন।",
   },
+  {
+    value: "dashboard.read",
+    label: "ওভারভিউ দেখা",
+    description: "মোট ইউজার ও অপেক্ষমাণ রিকোয়েস্টের সংখ্যা দেখুন।",
+  },
+  {
+    value: "reports.read",
+    label: "রিপোর্ট দেখা",
+    description: "কাজের রিওয়ার্ড, উইথড্র ও যাচাইকৃত পেমেন্টের হিসাব দেখুন।",
+  },
 ] as const;

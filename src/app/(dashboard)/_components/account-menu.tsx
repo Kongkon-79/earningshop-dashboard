@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, Settings } from "lucide-react";
+import { ChevronDown, LogOut, Settings, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import LogoutModal from "@/components/modals/LogoutModal";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { settingsLinks } from "../settings/settings-links";
+import { referralHref } from "./dashboard-links";
 
 const [profileSettings, passwordSettings] = settingsLinks;
 const PasswordIcon = passwordSettings.icon;
@@ -65,6 +66,9 @@ export default function AccountMenu({ fullName, profileAvatar }: { fullName: str
               <PasswordIcon aria-hidden="true" />
               {passwordSettings.label}
             </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className={itemClass}>
+            <Link href={referralHref}><Share2 aria-hidden="true" /> আমার রেফারেল</Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator className="mx-1 bg-slate-200" />
           <DropdownMenuItem

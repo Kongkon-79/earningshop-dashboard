@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDashboardUser } from "@/lib/dashboard-auth";
-import { videoRequest } from "./video-data";
+import { getManagedVideo, videoRequest, type ManagedVideo } from "./video-data";
 
 const objectId = /^[a-f0-9]{24}$/i;
 const videoLink = z.url({ protocol: /^https?$/, error: "সঠিক YouTube বা ভিডিও লিংক দিন।" });
@@ -19,11 +19,23 @@ const videoUpdate = videoFields.partial();
 
 type ActionResult = { success: true } | { success: false; message: string };
 
-function responseError(status: number, fallback: string): ActionResult {
+function responseError(status: number, fallback: string): Extract<ActionResult, { success: false }> {
   if (status === 404) return { success: false, message: "ভিডিওটি পাওয়া যায়নি। তালিকাটি আবার দেখুন।" };
   if (status === 401 || status === 403) return { success: false, message: "ভিডিও ব্যবস্থাপনার অনুমতি পাওয়া যায়নি।" };
   if (status === 400) return { success: false, message: "ভিডিওর তথ্য ও লিংকগুলো যাচাই করুন।" };
   return { success: false, message: fallback };
+}
+
+export async function loadVideo(id: string): Promise<
+  { success: true; video: ManagedVideo } | Extract<ActionResult, { success: false }>
+> {
+  const { accessToken } = await getDashboardUser();
+  if (typeof id !== "string" || !objectId.test(id)) return responseError(404, "");
+
+  const result = await getManagedVideo(accessToken, id);
+  return result.ok
+    ? { success: true, video: result.video }
+    : responseError(result.status, "ভিডিওর বিস্তারিত লোড করা যায়নি।");
 }
 
 export async function saveVideo(id: string | null, formData: FormData): Promise<ActionResult> {

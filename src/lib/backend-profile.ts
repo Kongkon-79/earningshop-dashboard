@@ -9,6 +9,8 @@ const profileResponse = z.object({
     fullName: z.string(),
     email: z.string(),
     emailVerified: z.boolean().optional(),
+    role: z.string().optional(),
+    status: z.string().optional(),
     phoneNumber: z.string().nullish(),
     gender: profileGenderSchema.nullish(),
     dateOfBirth: z.string().nullish(),
@@ -25,8 +27,8 @@ export class BackendProfileError extends Error {
   }
 }
 
-async function requestProfile(accessToken: string, body?: string): Promise<AccountProfile> {
-  const response = await fetch(backendApiUrl("/user/profile"), {
+async function requestProfile(accessToken: string, body?: string | FormData, path = "/user/profile"): Promise<AccountProfile> {
+  const response = await fetch(backendApiUrl(path), {
     method: body ? "PUT" : "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -34,7 +36,7 @@ async function requestProfile(accessToken: string, body?: string): Promise<Accou
     },
     body,
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(body instanceof FormData ? 20000 : 8000),
   });
 
   if (!response.ok) throw new BackendProfileError(response.status);
@@ -45,6 +47,8 @@ async function requestProfile(accessToken: string, body?: string): Promise<Accou
     fullName: data.fullName,
     email: data.email,
     emailVerified: data.emailVerified ?? false,
+    role: data.role,
+    status: data.status,
     phoneNumber: data.phoneNumber ?? "",
     gender: data.gender ?? "",
     dateOfBirth: data.dateOfBirth?.slice(0, 10) ?? "",
@@ -54,8 +58,10 @@ async function requestProfile(accessToken: string, body?: string): Promise<Accou
   };
 }
 
-export function getAccountProfile(accessToken: string) {
-  return requestProfile(accessToken);
+export function getAccountProfile(accessToken: string, accountId?: string) {
+  if (accountId === undefined) return requestProfile(accessToken);
+  if (!/^[a-f0-9]{24}$/i.test(accountId)) throw new BackendProfileError(400);
+  return requestProfile(accessToken, undefined, `/user/${accountId}`);
 }
 
 export function updateAccountProfile(accessToken: string, fields: ProfileUpdate) {
@@ -64,4 +70,10 @@ export function updateAccountProfile(accessToken: string, fields: ProfileUpdate)
     gender: fields.gender === "" ? null : fields.gender,
     dateOfBirth: fields.dateOfBirth === "" ? null : fields.dateOfBirth,
   }));
+}
+
+export function updateAccountProfilePicture(accessToken: string, picture: File) {
+  const body = new FormData();
+  body.append("profilePicture", picture, picture.name);
+  return requestProfile(accessToken, body);
 }

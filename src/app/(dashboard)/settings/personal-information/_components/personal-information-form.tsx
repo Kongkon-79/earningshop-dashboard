@@ -1,7 +1,7 @@
-﻿"use client";
+"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, RefreshCw, Save, UserRound } from "lucide-react";
+import { CheckCircle2, RefreshCw, Save } from "lucide-react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { editableProfileFields, profileFieldsSchema, type AccountProfile, type ProfileFields } from "@/lib/personal-profile";
 
 const inputClass = "min-h-11 min-w-0 rounded-xl border-slate-300 bg-white text-base text-slate-900 focus-visible:ring-teal-700";
+import ProfilePictureEditor from "./profile-picture-editor";
+
 const outlineButton = "min-h-11 rounded-xl border-slate-300 bg-white text-slate-800 hover:bg-slate-50 focus-visible:ring-teal-700";
 const saveError = "প্রোফাইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।";
 const profileInputs = [
@@ -50,7 +52,7 @@ export function ProfileLoadError({ status }: { status?: number }) {
   );
 }
 
-export default function PersonalInformationForm({ initialProfile }: { initialProfile: AccountProfile }) {
+export default function PersonalInformationForm({ initialProfile, readOnly = false }: { initialProfile: AccountProfile; readOnly?: boolean }) {
   const router = useRouter();
   const { update, status } = useSession();
   const [profile, setProfile] = useState(initialProfile);
@@ -70,6 +72,7 @@ export default function PersonalInformationForm({ initialProfile }: { initialPro
   }, [refreshSession, router, status, update]);
 
   async function onSubmit(values: ProfileFields) {
+    if (readOnly) return;
     setSaved(false);
     const changes = Object.fromEntries(Object.entries(values).filter(([key]) => dirtyFields[key as keyof ProfileFields]));
     if (Object.keys(changes).length === 0) return;
@@ -101,18 +104,11 @@ export default function PersonalInformationForm({ initialProfile }: { initialPro
 
   return (
     <section aria-labelledby="profile-details-title" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex min-w-0 items-center gap-3 border-b border-teal-100 bg-teal-50 p-4 sm:p-6">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-teal-900">
-          <UserRound aria-hidden="true" className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <h2 id="profile-details-title" className="text-lg font-bold text-teal-950 [overflow-wrap:anywhere]">{profile.fullName}</h2>
-          <p className="text-sm text-teal-900">অ্যাকাউন্ট প্রোফাইল</p>
-        </div>
-      </div>
+      <ProfilePictureEditor fullName={profile.fullName} initialPicture={profile.profilePicture} readOnly={readOnly} />
 
       <Form {...form}>
         <form noValidate aria-busy={isSubmitting} className="p-4 sm:p-6" onSubmit={form.handleSubmit(onSubmit)}>
+          {readOnly && <p className="mb-4 text-sm text-slate-600">এই প্রোফাইল শুধু দেখার জন্য।</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             {profileInputs.map(({ name, label, ...inputProps }) => (
               <FormField
@@ -123,7 +119,7 @@ export default function PersonalInformationForm({ initialProfile }: { initialPro
                   <FormItem className="min-w-0 space-y-1.5">
                     <FormLabel>{label}{name === "fullName" && <span aria-hidden="true" className="ml-1 text-teal-800">*</span>}</FormLabel>
                     <FormControl>
-                      <Input {...inputProps} {...field} required={name === "fullName"} readOnly={isSubmitting} className={inputClass} />
+                      <Input {...inputProps} {...field} required={name === "fullName"} readOnly={readOnly || isSubmitting} className={inputClass} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -137,7 +133,7 @@ export default function PersonalInformationForm({ initialProfile }: { initialPro
                 <FormItem className="min-w-0 space-y-1.5">
                   <FormLabel>লিঙ্গ</FormLabel>
                   <FormControl>
-                    <select {...field} disabled={isSubmitting} className={`${inputClass} w-full border px-3 focus-visible:outline-none focus-visible:ring-1`}>
+                    <select {...field} disabled={readOnly || isSubmitting} className={`${inputClass} w-full border px-3 focus-visible:outline-none focus-visible:ring-1`}>
                       <option value="">উল্লেখ করা হয়নি</option>
                       <option value="male">পুরুষ</option>
                       <option value="female">নারী</option>
@@ -159,7 +155,7 @@ export default function PersonalInformationForm({ initialProfile }: { initialPro
                       autoComplete="street-address"
                       rows={2}
                       maxLength={500}
-                      readOnly={isSubmitting}
+                      readOnly={readOnly || isSubmitting}
                       placeholder="বাসা, রোড, এলাকা ও জেলা"
                       className={inputClass}
                     />
@@ -178,7 +174,7 @@ export default function PersonalInformationForm({ initialProfile }: { initialPro
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          {!readOnly && <div className="mt-5 flex flex-wrap gap-2">
             <Button type="submit" disabled={!isDirty || isSubmitting} className="min-h-11 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:ring-teal-700">
               <Save aria-hidden="true" />
               {isSubmitting ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
@@ -194,7 +190,7 @@ export default function PersonalInformationForm({ initialProfile }: { initialPro
                 বাতিল করুন
               </Button>
             )}
-          </div>
+          </div>}
         </form>
       </Form>
 

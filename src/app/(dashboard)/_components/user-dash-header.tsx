@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { settingsLinks } from "../settings/settings-links";
-import { dashboardLinks } from "./dashboard-links";
+import { accountDashboardLinks, dashboardLinks } from "./dashboard-links";
 import AccountMenu from "./account-menu";
 import UserDashboardSidebar from "./user-dash-sidebar";
 
@@ -41,6 +41,7 @@ export default function UserDashboardHeader({ fullName, isSuperadmin, profileAva
   }, [open]);
 
   const dashboardLink = dashboardLinks.find(({ href }) => href === pathname)
+    ?? accountDashboardLinks.find(({ href }) => href === pathname)
     ?? dashboardLinks.find(({ href }) => href === "/orders" && pathname.startsWith(href + "/"));
   const pageHeading = settingsLinks.find(({ href }) => href === pathname) ?? dashboardLink;
   const description = pageHeading?.description;

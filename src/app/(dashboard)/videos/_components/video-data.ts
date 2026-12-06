@@ -80,6 +80,8 @@ const videoList = z.object({
   meta: z.object({ total: z.number().int().nonnegative() }),
 });
 
+const videoDetail = z.object({ success: z.literal(true), data: videoRecord });
+
 export function videoRequest(accessToken: string, options: {
   id?: string;
   method?: "POST" | "PATCH" | "DELETE";
@@ -96,6 +98,20 @@ export function videoRequest(accessToken: string, options: {
     cache: "no-store",
     signal: AbortSignal.timeout(12000),
   });
+}
+
+export async function getManagedVideo(accessToken: string, id: string) {
+  try {
+    const response = await videoRequest(accessToken, { id });
+    if (!response.ok) return { ok: false as const, status: response.status };
+
+    const parsed = videoDetail.safeParse(await response.json());
+    return parsed.success && parsed.data.data.id.toLowerCase() === id.toLowerCase()
+      ? { ok: true as const, video: parsed.data.data }
+      : { ok: false as const, status: 502 };
+  } catch {
+    return { ok: false as const, status: 502 };
+  }
 }
 
 export async function getVideos(accessToken: string, page: number) {
