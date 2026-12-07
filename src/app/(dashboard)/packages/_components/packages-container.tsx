@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
+import ConfirmDelete from "../../_components/confirm-delete";
 import {
   getPackagePurchases, getPackages, packagePageSize, purchaseFilter,
   type PackagePageMeta, type PackagePurchase, type PackageRecord, type PurchaseFilter,
 } from "./package-data";
 import { PackageAvailabilityButton, PackageEditor } from "./package-editor";
 import PackagePurchaseReview from "./package-purchase-review";
+import { deletePackageRecord } from "./package-actions";
 
 type SearchParams = { tab?: string | string[]; status?: string | string[]; page?: string | string[] };
 
@@ -23,7 +25,7 @@ const number = new Intl.NumberFormat("bn-BD");
 const dateTime = new Intl.DateTimeFormat("bn-BD", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka",
 });
-const paymentLabels = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" };
+const paymentLabels = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট", cod: "ক্যাশ অন ডেলিভারি" };
 const purchaseStatuses = {
   pending: { label: "অপেক্ষমাণ", color: "border-amber-200 bg-amber-50 text-amber-800" },
   active: { label: "অনুমোদিত", color: "border-emerald-200 bg-emerald-50 text-emerald-800" },
@@ -83,6 +85,17 @@ function PackageList({ items, meta }: { items: PackageRecord[]; meta: PackagePag
             <div className="mt-auto flex flex-wrap items-center gap-2">
               <PackageEditor item={item} />
               <PackageAvailabilityButton item={item} />
+              <ConfirmDelete
+                title="প্যাকেজ মুছবেন?"
+                description={`“${item.name}” স্থায়ীভাবে মুছে যাবে। এই কাজটি ফিরিয়ে নেওয়া যাবে না।`}
+                triggerLabel={`${item.name} মুছুন`}
+                successMessage="প্যাকেজ মুছে ফেলা হয়েছে।"
+                returnHref="/packages?tab=packages"
+                deleteAction={async () => {
+                  const result = await deletePackageRecord(item._id);
+                  return result.success ? { success: true } : { success: false, message: result.message };
+                }}
+              />
             </div>
           </li>
         ))}
@@ -168,15 +181,16 @@ function PurchaseList({ items, status }: { items: PackagePurchase[]; status: Pur
                     <dt className="text-xs text-slate-600">পেমেন্ট মাধ্যম</dt>
                     <dd className="mt-0.5 font-semibold">{paymentLabels[purchase.paymentMethod]}</dd>
                   </div>
-                  <div className="min-w-0">
+                  {purchase.senderPhone && <div className="min-w-0">
                     <dt className="text-xs text-slate-600">প্রেরকের নম্বর</dt>
                     <dd className="mt-0.5 select-all font-semibold"><bdi dir="ltr">{purchase.senderPhone}</bdi></dd>
-                  </div>
-                  <div className="min-w-0">
+                  </div>}
+                  {purchase.transactionId && <div className="min-w-0">
                     <dt className="text-xs text-slate-600">ট্রানজেকশন আইডি</dt>
                     <dd className="mt-0.5 select-all font-semibold"><bdi>{purchase.transactionId}</bdi></dd>
-                  </div>
+                  </div>}
                 </dl>
+                {purchase.note && <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700"><strong className="font-semibold">ইউজারের নোট</strong> · {purchase.note}</p>}
                 {purchase.status === "pending" && <PackagePurchaseReview purchase={purchase} />}
                 {purchase.rejectionNote && (
                   <p className="text-sm leading-relaxed text-slate-700">

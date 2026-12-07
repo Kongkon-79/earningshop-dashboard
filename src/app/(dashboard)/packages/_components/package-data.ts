@@ -19,9 +19,10 @@ const purchaseRecord = z.object({
   _id: packageId,
   packageName: z.string(),
   amount: z.number(),
-  paymentMethod: z.enum(["bkash", "nagad", "rocket"]),
-  senderPhone: z.string(),
-  transactionId: z.string(),
+  paymentMethod: z.enum(["bkash", "nagad", "rocket", "cod"]),
+  senderPhone: z.string().nullish(),
+  transactionId: z.string().nullish(),
+  note: z.string().nullish(),
   status: z.enum(["pending", "active", "rejected"]),
   userId: z.union([
     z.object({ fullName: z.string().nullish(), email: z.string().nullish() }),
@@ -55,7 +56,7 @@ export type PackageApiResult<T> = { ok: true; value: T } | { ok: false; status: 
 
 type PackageRequestOptions = {
   query?: URLSearchParams;
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: Record<string, unknown>;
 };
 

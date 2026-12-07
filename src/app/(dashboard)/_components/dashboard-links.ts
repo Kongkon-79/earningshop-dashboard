@@ -11,6 +11,7 @@ type DashboardLink = {
   title?: string;
   description?: string;
   superadminOnly?: boolean;
+  permission?: string;
 };
 
 export const referralHref = "/referral";
@@ -30,6 +31,7 @@ export const dashboardLinks: DashboardLink[] = [
     title: "অ্যাডমিন ওভারভিউ",
     description: "প্ল্যাটফর্মের সারসংক্ষেপ ও অপেক্ষমাণ কাজগুলো।",
     icon: LayoutDashboard,
+    permission: "dashboard.read",
   },
   {
     href: "/users",
@@ -43,6 +45,7 @@ export const dashboardLinks: DashboardLink[] = [
     label: "জমা যাচাই",
     description: "জমা দেওয়া স্ক্রিনশট দেখে কাজ অনুমোদন বা প্রত্যাখ্যান করুন।",
     icon: ClipboardCheck,
+    permission: "submissions.manage",
   },
   {
     href: "/works",
@@ -50,6 +53,7 @@ export const dashboardLinks: DashboardLink[] = [
     title: "কাজ ম্যানেজ",
     description: "নতুন কাজ যোগ করুন। ইউজাররা ড্যাশবোর্ড থেকে কাজ জমা দিতে পারবেন।",
     icon: BriefcaseBusiness,
+    permission: "tasks.manage",
   },
   {
     href: "/videos",
@@ -71,6 +75,7 @@ export const dashboardLinks: DashboardLink[] = [
     title: "প্যাকেজ ও কমিশন",
     description: "প্যাকেজ তৈরি ও সম্পাদনা করুন এবং পারচেজের পেমেন্ট যাচাই করুন।",
     icon: Package,
+    permission: "packages.manage",
   },
   {
     href: "/orders",
@@ -78,6 +83,7 @@ export const dashboardLinks: DashboardLink[] = [
     title: "অর্ডার রিকোয়েস্ট",
     description: "পেমেন্ট যাচাই ও ডেলিভারি স্ট্যাটাস পরিচালনা করুন।",
     icon: Inbox,
+    permission: "orders.manage",
   },
   {
     href: "/admin-permissions",
@@ -92,12 +98,15 @@ export const dashboardLinks: DashboardLink[] = [
     title: "উইথড্র রিকোয়েস্ট",
     description: "ম্যানুয়ালি পেমেন্ট সম্পন্ন করে রিকোয়েস্ট পেইড চিহ্নিত করুন।",
     icon: Banknote,
+    permission: "withdrawals.manage",
   },
   {
     href: "/reports",
     label: "রিপোর্ট",
     description: "কাজের রিওয়ার্ড, উইথড্র ও যাচাইকৃত পেমেন্টের সারসংক্ষেপ।",
     icon: ChartNoAxesColumnIncreasing,
+    permission: "reports.read",
   },
+  { href: "/transactions", label: "লেনদেন", icon: ReceiptText, permission: "reports.read" },
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ];

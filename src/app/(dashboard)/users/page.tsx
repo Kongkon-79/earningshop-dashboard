@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Search, UsersRound, Wallet, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Search, UsersRound, X } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDashboardUser } from "@/lib/dashboard-auth";
@@ -8,6 +8,7 @@ import { getAdminUsers, usersPerPage } from "./_components/admin-users";
 import CreateUserButton from "./_components/create-user-button";
 import { deleteUserAccount } from "./_components/user-account-actions";
 import UserStatusButton from "./_components/user-status-button";
+import UserWalletDialog from "./_components/user-wallet-dialog";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 const amountFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
@@ -27,7 +28,7 @@ export default async function UsersPage({ searchParams }: {
   const value = searchParams?.page;
   const page = typeof value === "string" && /^\d{1,6}$/.test(value) ? Math.max(1, Number(value)) : 1;
   const admin = await getDashboardUser();
-  const canList = admin.role === "admin";
+  const canList = admin.role === "admin" || admin.role === "superadmin";
   const result = canList ? await getAdminUsers(admin.accessToken, query, page) : null;
   const totalPages = Math.max(1, Math.ceil((result?.total ?? 0) / usersPerPage));
   if (result && page > totalPages) redirect(usersHref(query, totalPages));
@@ -106,12 +107,7 @@ export default async function UsersPage({ searchParams }: {
                   </div>
 
                   <div className="flex min-w-0 flex-wrap items-center gap-2 [@container(min-width:38rem)]:shrink-0 [@container(min-width:38rem)]:justify-end">
-                    <span className="max-w-36 rounded-full bg-slate-50 px-3 py-1.5 text-sm font-bold tabular-nums text-slate-700 [overflow-wrap:anywhere]">
-                      {user.balance == null ? <><span aria-hidden="true">—</span><span className="sr-only">ব্যালেন্সের তথ্য পাওয়া যায়নি</span></> : `৳ ${amountFormat.format(user.balance)}`}
-                    </span>
-                    <button type="button" disabled aria-describedby="user-balance-help" className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 shadow-sm sm:min-h-10">
-                      <Wallet aria-hidden="true" className="size-4" /> ব্যালেন্স
-                    </button>
+                    {user.role === "user" && <UserWalletDialog userId={user._id} fullName={user.fullName} />}
                     <UserStatusButton
                       id={user._id}
                       email={user.email}
@@ -133,7 +129,7 @@ export default async function UsersPage({ searchParams }: {
               );
             })}
           </ul>
-          <p id="user-balance-help" className="text-xs leading-relaxed text-slate-600">ব্যালেন্স অ্যাডজাস্ট করতে অ্যাডমিন ব্যালেন্স API প্রয়োজন।</p>
+          <p className="text-xs leading-relaxed text-slate-600">ব্যালেন্স দেখুন এবং প্রয়োজনে যোগ বা বিয়োগ করুন। প্রতিটি সমন্বয় লেনদেনের ইতিহাসে সংরক্ষিত হয়।</p>
         </>
       ) : (
         <div className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center">

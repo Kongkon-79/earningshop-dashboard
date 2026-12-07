@@ -34,7 +34,7 @@ function withdrawHref(filter: WithdrawalFilter, page = 1) {
 }
 
 function WithdrawalRow({ withdrawal, requester }: { withdrawal: Withdrawal; requester?: string }) {
-  const { _id, amount, paymentMethod, phoneNumber, userId, createdAt, status, paymentReference, note } = withdrawal;
+  const { _id, amount, serviceChargeRate, serviceCharge, netAmount, paymentMethod, phoneNumber, userId, createdAt, status, paymentReference, note } = withdrawal;
   const date = createdAt ? Date.parse(createdAt) : NaN;
 
   return (
@@ -57,6 +57,12 @@ function WithdrawalRow({ withdrawal, requester }: { withdrawal: Withdrawal; requ
           <span aria-hidden="true">·</span>
           <bdi dir="ltr" className="select-all tabular-nums">{phoneNumber}</bdi>
         </p>
+        {(serviceCharge != null || netAmount != null) && (
+          <p className="flex flex-wrap gap-x-2 text-sm text-slate-600">
+            {serviceCharge != null && <span>সার্ভিস চার্জ {formatProductPrice(serviceCharge)}{serviceChargeRate != null && ` (${localeNumber.format(serviceChargeRate)}%)`}</span>}
+            {netAmount != null && <span>হাতে পাবেন <strong className="font-semibold text-emerald-800">{formatProductPrice(netAmount)}</strong></span>}
+          </p>
+        )}
         {Number.isFinite(date) && (
           <time dateTime={createdAt ?? undefined} className="block text-sm text-slate-500">{dateFormat.format(date)}</time>
         )}

@@ -13,6 +13,19 @@ const report = z.object({
   paidWithdrawals: z.number().nonnegative(),
   verifiedOrderPayments: z.number().nonnegative(),
   verifiedPackagePayments: z.number().nonnegative(),
+  referralBonus: z.number().nonnegative().optional(),
+  adjustmentCredits: z.number().nonnegative().optional(),
+  adjustmentDebits: z.number().nonnegative().optional(),
+  transactionCounts: z.object({
+    taskRewards: count.optional(),
+    generationCommissions: count.optional(),
+    referralBonuses: count.optional(),
+    pendingWithdrawals: count.optional(),
+    paidWithdrawals: count.optional(),
+    rejectedWithdrawals: count.optional(),
+    adjustmentCredits: count.optional(),
+    adjustmentDebits: count.optional(),
+  }).optional(),
 });
 const overview = z.object({
   totalUsers: count,

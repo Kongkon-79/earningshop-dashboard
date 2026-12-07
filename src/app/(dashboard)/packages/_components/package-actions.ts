@@ -19,6 +19,7 @@ const savedPackage = z.object({
   success: z.literal(true),
   data: z.object({ _id: packageId, status: z.enum(["active", "inactive", "rejected"]) }),
 });
+const deletedPackage = z.object({ success: z.literal(true), data: z.object({ _id: packageId }) });
 
 export type PackageActionResult =
   | { success: true; message: string }
@@ -80,6 +81,25 @@ export async function changePackageStatus(id: string, status: "active" | "inacti
     body: { status },
     successMessage: status === "active" ? "প্যাকেজ সক্রিয় হয়েছে।" : "প্যাকেজ নিষ্ক্রিয় হয়েছে।",
   });
+}
+
+export async function deletePackageRecord(id: string): Promise<PackageActionResult> {
+  if (!packageId.safeParse(id).success) return { success: false, message: "প্যাকেজের আইডি সঠিক নয়।" };
+
+  const { accessToken } = await getDashboardUser();
+  const response = await requestPackageApi(accessToken, `/package/${id}`, deletedPackage, { method: "DELETE" });
+  if (!response.ok) {
+    switch (response.status) {
+      case 400: return { success: false, message: "প্যাকেজের আইডি সঠিক নয়।" };
+      case 401: return { success: false, message: "সেশন শেষ হয়েছে। আবার লগইন করুন।" };
+      case 403: return { success: false, message: "প্যাকেজ মুছতে packages.manage অনুমতি প্রয়োজন।" };
+      case 404: return { success: false, stale: true, message: "প্যাকেজটি আর পাওয়া যাচ্ছে না। তালিকা হালনাগাদ করা হয়েছে।" };
+    }
+  } else if (response.value.data._id.toLowerCase() === id.toLowerCase()) {
+    revalidatePath("/packages");
+    return { success: true, message: "প্যাকেজ মুছে ফেলা হয়েছে।" };
+  }
+  return { success: false, message: "মোছার ফল নিশ্চিত করা যায়নি। তালিকা আবার দেখে নিন।" };
 }
 
 export async function reviewPackagePurchase(

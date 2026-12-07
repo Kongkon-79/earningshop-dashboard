@@ -3,17 +3,45 @@
 import { z } from "zod";
 import { backendApiUrl } from "@/lib/backend-url";
 import { getDashboardUser } from "@/lib/dashboard-auth";
-import { adminPermissionOptions } from "./admin-permission-options";
-
 const adminIdSchema = z.string().trim().regex(/^[0-9a-f]{24}$/i);
-const permissionSchema = z.enum(adminPermissionOptions.map(({ value }) => value));
-const permissionsSchema = z.array(permissionSchema).min(1).max(adminPermissionOptions.length)
+const permissionSchema = z.string().regex(/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/).max(100);
+const permissionsSchema = z.array(permissionSchema).max(100)
   .refine((permissions) => new Set(permissions).size === permissions.length);
 const responseSchema = z.object({
   success: z.literal(true),
   data: z.object({ adminId: adminIdSchema, permissions: permissionsSchema }),
 });
 const uncertainResult = "অনুমতি সংরক্ষণের ফল নিশ্চিত করা যায়নি। ওই অ্যাডমিনের অনুমতি আবার যাচাই করুন।";
+
+export async function getAdminPermissions(adminIdValue: string): Promise<
+  | { success: true; adminId: string; permissions: string[] }
+  | { success: false; message: string }
+> {
+  const user = await getDashboardUser();
+  if (user.role !== "superadmin") return { success: false, message: "এই তথ্য দেখতে সক্রিয় সুপার অ্যাডমিন অ্যাকাউন্ট প্রয়োজন।" };
+  const adminId = adminIdSchema.safeParse(adminIdValue);
+  if (!adminId.success) return { success: false, message: "অ্যাডমিনের ২৪ অক্ষরের ইউজার আইডি দিন।" };
+
+  try {
+    const response = await fetch(backendApiUrl(`/admin-permission/${adminId.data}`), {
+      headers: { Authorization: "Bearer " + user.accessToken },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.status === 401) return { success: false, message: "সেশন শেষ হয়েছে। আবার লগইন করুন।" };
+    if (response.status === 403) return { success: false, message: "অনুমতি দেখতে সক্রিয় সুপার অ্যাডমিন অ্যাকাউন্ট প্রয়োজন।" };
+    if (response.status === 400 || response.status === 404) return { success: false, message: "এই আইডিতে কোনো অ্যাডমিন পাওয়া যায়নি।" };
+    if (!response.ok) return { success: false, message: "অ্যাডমিনের অনুমতি লোড করা যায়নি। আবার চেষ্টা করুন।" };
+
+    const parsed = responseSchema.safeParse(await response.json());
+    if (!parsed.success || parsed.data.data.adminId.toLowerCase() !== adminId.data.toLowerCase()) {
+      return { success: false, message: "অ্যাডমিনের অনুমতির তথ্য যাচাই করা যায়নি।" };
+    }
+    return { success: true, adminId: parsed.data.data.adminId, permissions: parsed.data.data.permissions };
+  } catch {
+    return { success: false, message: "অ্যাডমিনের অনুমতি লোড করা যায়নি। আবার চেষ্টা করুন।" };
+  }
+}
 
 export async function saveAdminPermissions(form: FormData): Promise<{ success: boolean; message: string }> {
   const user = await getDashboardUser();
@@ -24,7 +52,7 @@ export async function saveAdminPermissions(form: FormData): Promise<{ success: b
   const adminId = adminIdSchema.safeParse(form instanceof FormData ? form.get("adminId") : null);
   if (!adminId.success) return { success: false, message: "অ্যাডমিনের ২৪ অক্ষরের ইউজার আইডি দিন।" };
   const permissions = permissionsSchema.safeParse(form.getAll("permissions"));
-  if (!permissions.success) return { success: false, message: "তালিকা থেকে অন্তত একটি অনুমতি বেছে নিন।" };
+  if (!permissions.success) return { success: false, message: "অনুমতির তালিকা যাচাই করুন।" };
 
   try {
     const response = await fetch(backendApiUrl(`/admin-permission/${adminId.data}`), {

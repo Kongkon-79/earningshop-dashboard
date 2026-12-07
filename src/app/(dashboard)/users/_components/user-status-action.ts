@@ -21,7 +21,7 @@ const expired = { success: false as const, message: "সেশন শেষ হ�
 
 export async function changeUserStatus(fields: unknown) {
   const admin = await getDashboardUser();
-  if (admin.role !== "admin") return unauthorized;
+  if (admin.role !== "admin" && admin.role !== "superadmin") return unauthorized;
 
   const change = statusChange.safeParse(fields);
   if (!change.success) return { success: false as const, message: "ইউজারের তথ্য যাচাই করুন।" };
@@ -42,7 +42,7 @@ export async function changeUserStatus(fields: unknown) {
     if (!actorResponse.ok || !targetResponse.ok) return failure;
 
     const actor = accountResponse.parse(await actorResponse.json()).data;
-    if (actor._id.toLowerCase() !== admin.id.toLowerCase() || actor.role !== "admin" || actor.status !== "active") {
+    if (actor._id.toLowerCase() !== admin.id.toLowerCase() || actor.role !== admin.role || actor.status !== "active") {
       return unauthorized;
     }
 

@@ -27,7 +27,7 @@ function userError(status: number, message: string): UserAction {
 
 export async function createUserAccount(form: FormData): Promise<UserAction> {
   const admin = await getActiveDashboardAdmin();
-  if (admin?.role !== "admin") return userError(403, "");
+  if (!admin || (admin.role !== "admin" && admin.role !== "superadmin")) return userError(403, "");
 
   const input = userInput.safeParse(form instanceof FormData ? Object.fromEntries(form) : null);
   if (!input.success) return { success: false, message: input.error.issues[0]?.message ?? "ইউজারের তথ্য যাচাই করুন।" };
@@ -65,7 +65,7 @@ export async function createUserAccount(form: FormData): Promise<UserAction> {
 
 export async function deleteUserAccount(id: string): Promise<UserAction> {
   const admin = await getActiveDashboardAdmin();
-  if (admin?.role !== "admin") return userError(403, "");
+  if (!admin || (admin.role !== "admin" && admin.role !== "superadmin")) return userError(403, "");
   if (!objectId.safeParse(id).success || id.toLowerCase() === admin.id.toLowerCase()) {
     return userError(400, "মুছতে একটি সাধারণ ইউজার অ্যাকাউন্ট বেছে নিন।");
   }

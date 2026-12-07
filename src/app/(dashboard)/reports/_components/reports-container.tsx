@@ -77,10 +77,35 @@ export default async function ReportsContainer() {
     },
     { label: "মোট উইথড্র পেমেন্ট", value: formatAmount(data.paidWithdrawals), icon: TrendingUp, highlight: true },
   ];
-  const transactions = [
-    { label: "কাজের রিওয়ার্ড", amount: data.taskRewards },
+  const transactions: { label: string; amount: number; detail?: string }[] = [
+    {
+      label: "কাজের রিওয়ার্ড",
+      amount: data.taskRewards,
+      detail: data.transactionCounts?.taskRewards == null ? undefined : `${countFormat.format(data.transactionCounts.taskRewards)}টি রেকর্ড`,
+    },
     { label: "উইথড্র", amount: -data.paidWithdrawals, detail: `${paidCount}টি সম্পন্ন` },
-    { label: "জেনারেশন বোনাস", amount: data.generationCommission },
+    {
+      label: "জেনারেশন কমিশন",
+      amount: data.generationCommission,
+      detail: data.transactionCounts?.generationCommissions == null ? undefined : `${countFormat.format(data.transactionCounts.generationCommissions)}টি রেকর্ড`,
+    },
+    ...(data.referralBonus == null ? [] : [{
+      label: "এর মধ্যে সরাসরি রেফারেল বোনাস",
+      amount: data.referralBonus,
+      detail: data.transactionCounts?.referralBonuses == null
+        ? "জেনারেশন কমিশনের অংশ; মোটের সঙ্গে আবার যোগ করবেন না"
+        : `${countFormat.format(data.transactionCounts.referralBonuses)}টি · জেনারেশন কমিশনের অন্তর্ভুক্ত`,
+    }]),
+    ...(data.adjustmentCredits == null ? [] : [{
+      label: "অ্যাডমিনের ব্যালেন্স যোগ",
+      amount: data.adjustmentCredits,
+      detail: data.transactionCounts?.adjustmentCredits == null ? undefined : `${countFormat.format(data.transactionCounts.adjustmentCredits)}টি সমন্বয়`,
+    }]),
+    ...(data.adjustmentDebits == null ? [] : [{
+      label: "অ্যাডমিনের ব্যালেন্স বিয়োগ",
+      amount: -data.adjustmentDebits,
+      detail: data.transactionCounts?.adjustmentDebits == null ? undefined : `${countFormat.format(data.transactionCounts.adjustmentDebits)}টি সমন্বয়`,
+    }]),
     { label: "অর্ডারের যাচাইকৃত পেমেন্ট", amount: data.verifiedOrderPayments },
     { label: "প্যাকেজের যাচাইকৃত পেমেন্ট", amount: data.verifiedPackagePayments },
   ];

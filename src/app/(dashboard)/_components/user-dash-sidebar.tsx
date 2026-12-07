@@ -12,7 +12,7 @@ import { dashboardLinks } from "./dashboard-links";
 
 const itemClass = "flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium leading-snug";
 
-export default function UserDashboardSidebar({ collapsed = false, isSuperadmin, onNavigate }: { collapsed?: boolean; isSuperadmin: boolean; onNavigate?: () => void }) {
+export default function UserDashboardSidebar({ collapsed = false, isSuperadmin, permissions = [], onNavigate }: { collapsed?: boolean; isSuperadmin: boolean; permissions?: string[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   const linkClass = cn(itemClass, collapsed && "justify-center px-0");
   const labelClass = collapsed ? "sr-only" : undefined;
@@ -46,7 +46,7 @@ export default function UserDashboardSidebar({ collapsed = false, isSuperadmin, 
         />
       </Link>
 
-      <Link
+      {(isSuperadmin || permissions.includes("reports.read")) && <Link
         href="/balance"
         prefetch={false}
         onClick={onNavigate}
@@ -58,10 +58,13 @@ export default function UserDashboardSidebar({ collapsed = false, isSuperadmin, 
       >
         <Wallet aria-hidden="true" className="size-5 shrink-0 text-slate-200" />
         <span className={cn("text-sm font-semibold", labelClass)}>ইউজার ওয়ালেট</span>
-      </Link>
+      </Link>}
 
       <nav aria-label="ড্যাশবোর্ড ন্যাভিগেশন" className="-mx-1 mt-1 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-y-contain px-1 py-1 lg:mt-2 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
-        {dashboardLinks.filter((link) => isSuperadmin || !link.superadminOnly).map(({ href, label, icon: Icon }) => {
+        {dashboardLinks.filter((link) =>
+          (!link.superadminOnly || isSuperadmin)
+          && (!link.permission || isSuperadmin || permissions.includes(link.permission)),
+        ).map(({ href, label, icon: Icon }) => {
           const current = pathname === href;
           const inSection = href !== "/" && pathname.startsWith(`${href}/`);
           return (

@@ -12,6 +12,9 @@ export default async function BalanceContainer() {
   const amounts = result.ok ? [
     { label: "কাজের মোট রিওয়ার্ড", value: result.data.taskRewards },
     { label: "জেনারেশন কমিশন", value: result.data.generationCommission },
+    ...(result.data.referralBonus == null ? [] : [{ label: "এর মধ্যে সরাসরি রেফারেল বোনাস", value: result.data.referralBonus }]),
+    ...(result.data.adjustmentCredits == null ? [] : [{ label: "অ্যাডমিনের ব্যালেন্স যোগ", value: result.data.adjustmentCredits }]),
+    ...(result.data.adjustmentDebits == null ? [] : [{ label: "অ্যাডমিনের ব্যালেন্স বিয়োগ", value: -result.data.adjustmentDebits }]),
     { label: "পেন্ডিং উইথড্র", value: result.data.pendingWithdrawals },
     { label: "পরিশোধিত উইথড্র", value: result.data.paidWithdrawals },
   ] : [];
