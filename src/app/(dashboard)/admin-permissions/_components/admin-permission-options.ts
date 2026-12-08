@@ -1,5 +1,20 @@
 export const adminPermissionOptions = [
   {
+    value: "users.manage",
+    label: "ইউজার পরিচালনা",
+    description: "ইউজার তালিকা দেখুন, খুঁজুন এবং ইউজার অ্যাকাউন্ট পরিচালনা করুন।",
+  },
+  {
+    value: "products.manage",
+    label: "প্রোডাক্ট পরিচালনা",
+    description: "প্রোডাক্টের তালিকা দেখুন, যোগ করুন, সম্পাদনা করুন ও মুছুন।",
+  },
+  {
+    value: "videos.manage",
+    label: "ভিডিও পরিচালনা",
+    description: "ভিডিওর তালিকা দেখুন, যোগ করুন, সম্পাদনা করুন ও মুছুন।",
+  },
+  {
     value: "orders.manage",
     label: "অর্ডার পরিচালনা",
     description: "অর্ডার দেখুন, পেমেন্ট যাচাই করুন এবং ডেলিভারির স্ট্যাটাস বদলান।",

@@ -1,8 +1,6 @@
-import { ArrowRight, UsersRound } from "lucide-react";
-import Link from "next/link";
+import { UsersRound } from "lucide-react";
 import { getGenerationLevel } from "@/lib/backend-generations";
 import { getDashboardUser } from "@/lib/dashboard-auth";
-import { generationHref } from "../../_components/dashboard-links";
 import DashboardListState from "../../_components/dashboard-list-state";
 import DashboardReferralCard from "../../_components/dashboard-referral-card";
 import GenerationMembers from "../../_components/generation-members";
@@ -40,10 +38,6 @@ export default async function ReferralContainer() {
             retry={!directReferrals}
           />
         )}
-
-        <Link href={generationHref} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg text-sm font-semibold text-teal-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
-          জেনারেশন ট্রি দেখুন <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
       </section>
     </div>
   );

@@ -1,7 +1,5 @@
-import { generationNumbers } from "@/lib/backend-generations";
-import GenerationContainer from "./_components/generation-container";
+import { redirect } from "next/navigation";
 
-export default function GenerationPage({ searchParams }: { searchParams?: { level?: string | string[] } }) {
-  const level = generationNumbers.find((number) => String(number) === searchParams?.level);
-  return <GenerationContainer level={level} />;
+export default function GenerationPage() {
+  redirect("/referral");
 }

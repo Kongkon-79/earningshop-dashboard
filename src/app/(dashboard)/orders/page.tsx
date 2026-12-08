@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getDashboardUser } from "@/lib/dashboard-auth";
+import { requireDashboardPermission } from "@/lib/require-dashboard-permission";
 import { cn } from "@/lib/utils";
 import OrderControls from "./_components/order-controls";
 import { getAdminOrders, ordersPerPage, readOrderFilter, type AdminOrder, type OrderFilter } from "./_components/order-data";
@@ -78,7 +78,7 @@ function OrderRow({ order }: { order: AdminOrder }) {
 }
 
 export default async function OrdersPage({ searchParams }: { searchParams?: { status?: string; page?: string } }) {
-  const { accessToken, id, role } = await getDashboardUser();
+  const { accessToken, id, role } = await requireDashboardPermission("orders.manage");
   const filter = readOrderFilter(searchParams?.status);
   const rawPage = searchParams?.page;
   const page = typeof rawPage === "string" && /^\d{1,6}$/.test(rawPage) ? Math.max(Number(rawPage), 1) : 1;

@@ -11,7 +11,59 @@ const responseSchema = z.object({
   success: z.literal(true),
   data: z.object({ adminId: adminIdSchema, permissions: permissionsSchema }),
 });
+const adminAccountsResponseSchema = z.object({
+  success: z.literal(true),
+  meta: z.object({ total: z.number().int().nonnegative() }),
+  data: z.array(z.object({
+    _id: adminIdSchema,
+    fullName: z.string().trim().min(1),
+    email: z.email(),
+    role: z.literal("admin"),
+    status: z.string().nullish(),
+  })),
+});
 const uncertainResult = "অনুমতি সংরক্ষণের ফল নিশ্চিত করা যায়নি। ওই অ্যাডমিনের অনুমতি আবার যাচাই করুন।";
+
+export type AdminAccountOption = {
+  id: string;
+  fullName: string;
+  email: string;
+  status?: string | null;
+};
+
+export async function getAdminAccounts(): Promise<
+  | { success: true; admins: AdminAccountOption[] }
+  | { success: false; message: string }
+> {
+  const user = await getDashboardUser();
+  if (user.role !== "superadmin") {
+    return { success: false, message: "শুধু superadmin admin তালিকা দেখতে পারবেন।" };
+  }
+
+  const query = new URLSearchParams({ role: "admin", page: "1", limit: "1000", sortBy: "createdAt", sortOrder: "desc" });
+  try {
+    const response = await fetch(backendApiUrl("/user", query), {
+      headers: { Authorization: "Bearer " + user.accessToken },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (response.status === 401) return { success: false, message: "সেশন শেষ হয়েছে। আবার লগইন করুন।" };
+    if (response.status === 403) return { success: false, message: "অ্যাডমিন তালিকা দেখার অনুমতি নেই।" };
+    if (!response.ok) return { success: false, message: "অ্যাডমিন তালিকা লোড হয়নি। আবার চেষ্টা করুন।" };
+
+    const result = adminAccountsResponseSchema.safeParse(await response.json());
+    if (!result.success) return { success: false, message: "অ্যাডমিন তালিকার তথ্য যাচাই করা যায়নি।" };
+
+    return {
+      success: true,
+      admins: result.data.data
+        .filter((admin) => admin.role === "admin")
+        .map(({ _id, fullName, email, status }) => ({ id: _id, fullName, email, status })),
+    };
+  } catch {
+    return { success: false, message: "অ্যাডমিন তালিকা লোড হয়নি। সংযোগ যাচাই করে আবার চেষ্টা করুন।" };
+  }
+}
 
 export async function getAdminPermissions(adminIdValue: string): Promise<
   | { success: true; adminId: string; permissions: string[] }

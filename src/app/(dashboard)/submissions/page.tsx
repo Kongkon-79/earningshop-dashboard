@@ -1,8 +1,10 @@
 import SubmissionsContainer from "./_components/submissions-container";
+import { requireDashboardPermission } from "@/lib/require-dashboard-permission";
 
 type Settings = { status?: string | string[]; page?: string | string[] };
 
-export default function SubmissionsPage({ searchParams }: { searchParams?: Settings }) {
+export default async function SubmissionsPage({ searchParams }: { searchParams?: Settings }) {
+  await requireDashboardPermission("submissions.manage");
   const status = searchParams?.status;
   const filter = status === "approved" || status === "rejected" || status === "all" ? status : "pending";
   const rawPage = searchParams?.page;

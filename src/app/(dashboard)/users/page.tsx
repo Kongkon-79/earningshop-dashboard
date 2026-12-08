@@ -1,14 +1,16 @@
-import { ArrowLeft, ArrowRight, Search, UsersRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getDashboardUser } from "@/lib/dashboard-auth";
+import { requireDashboardPermission } from "@/lib/require-dashboard-permission";
 import { cn } from "@/lib/utils";
 import ConfirmDelete from "../_components/confirm-delete";
 import { getAdminUsers, usersPerPage } from "./_components/admin-users";
 import CreateUserButton from "./_components/create-user-button";
+import CreateAdminButton from "./_components/create-admin-button";
 import { deleteUserAccount } from "./_components/user-account-actions";
 import UserStatusButton from "./_components/user-status-button";
 import UserWalletDialog from "./_components/user-wallet-dialog";
+import UserSearch from "./_components/user-search";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 const amountFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
@@ -27,7 +29,7 @@ export default async function UsersPage({ searchParams }: {
   const query = typeof searchParams?.q === "string" ? searchParams.q.trim().slice(0, 100) : "";
   const value = searchParams?.page;
   const page = typeof value === "string" && /^\d{1,6}$/.test(value) ? Math.max(1, Number(value)) : 1;
-  const admin = await getDashboardUser();
+  const admin = await requireDashboardPermission("users.manage");
   const canList = admin.role === "admin" || admin.role === "superadmin";
   const result = canList ? await getAdminUsers(admin.accessToken, query, page) : null;
   const totalPages = Math.max(1, Math.ceil((result?.total ?? 0) / usersPerPage));
@@ -42,32 +44,11 @@ export default async function UsersPage({ searchParams }: {
     <div className="mx-auto max-w-[86rem] space-y-4 pt-[var(--dashboard-gutter)] [container-type:inline-size]">
       {canList && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <form
-            action="/users"
-            role="search"
-            aria-label="ইউজার খুঁজুন"
-            className="flex min-h-11 w-full max-w-[27rem] items-center rounded-xl border border-slate-200 bg-[#faf9f5] pr-2 shadow-sm focus-within:ring-2 focus-within:ring-teal-700 sm:min-h-12"
-          >
-            <button type="submit" aria-label="সার্চ করুন" className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 hover:text-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
-              <Search aria-hidden="true" className="size-4" />
-            </button>
-            <input
-              key={query}
-              type="search"
-              name="q"
-              aria-label="নাম বা ইমেইল দিয়ে খুঁজুন"
-              placeholder="নাম বা ইমেইল দিয়ে খুঁজুন"
-              defaultValue={query}
-              maxLength={100}
-              className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-slate-900 placeholder:text-slate-500 focus:outline-none sm:min-h-12 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query && (
-              <Link href="/users" aria-label="সার্চ মুছুন" className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
-                <X aria-hidden="true" className="size-4" />
-              </Link>
-            )}
-          </form>
-          <CreateUserButton />
+          <UserSearch query={query} />
+          <div className="flex flex-wrap items-center gap-2">
+            {admin.role === "superadmin" && <CreateAdminButton />}
+            <CreateUserButton />
+          </div>
         </div>
       )}
 

@@ -63,6 +63,66 @@ export async function createUserAccount(form: FormData): Promise<UserAction> {
   return { success: true };
 }
 
+export async function inviteAdminAccount(form: FormData): Promise<UserAction> {
+  const admin = await getActiveDashboardAdmin();
+  if (!admin || admin.role !== "superadmin") {
+    return { success: false, message: "শুধু সক্রিয় superadmin নতুন admin তৈরি করতে পারবেন।" };
+  }
+
+  const input = z.object({
+    email: z.string().trim().toLowerCase().pipe(z.email("সঠিক ইমেইল ঠিকানা লিখুন।")),
+  }).safeParse(form instanceof FormData ? Object.fromEntries(form) : null);
+  if (!input.success) {
+    return { success: false, message: input.error.issues[0]?.message ?? "ইমেইল ঠিকানাটি যাচাই করুন।" };
+  }
+
+  const failure = "অ্যাকাউন্ট তৈরি নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।";
+  try {
+    const response = await fetch(backendApiUrl("/user/admin-invitations"), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + admin.accessToken,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input.data),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (response.status === 409 || response.status === 400) {
+      return { success: false, message: "এই ইমেইল দিয়ে আগে থেকেই একটি অ্যাকাউন্ট আছে।" };
+    }
+    if (response.status === 401) {
+      return { success: false, message: "সেশন শেষ হয়েছে। আবার লগইন করুন।" };
+    }
+    if (response.status === 403) {
+      return { success: false, message: "নতুন admin তৈরির অনুমতি নেই।" };
+    }
+    if (!response.ok) {
+      return { success: false, message: response.status === 503
+        ? "ইমেইল পাঠানো যায়নি, তাই admin অ্যাকাউন্ট তৈরি করা হয়নি। ইমেইল সেটিংস যাচাই করে আবার চেষ্টা করুন।"
+        : failure };
+    }
+
+    const result = z.object({
+      success: z.literal(true),
+      data: z.object({
+        _id: objectId,
+        email: z.string().email(),
+        role: z.literal("admin"),
+      }),
+    }).safeParse(await response.json());
+
+    if (!result.success || result.data.data.email.toLowerCase() !== input.data.email) {
+      return { success: false, message: failure };
+    }
+  } catch {
+    return { success: false, message: failure };
+  }
+
+  revalidatePath("/users");
+  return { success: true };
+}
 export async function deleteUserAccount(id: string): Promise<UserAction> {
   const admin = await getActiveDashboardAdmin();
   if (!admin || (admin.role !== "admin" && admin.role !== "superadmin")) return userError(403, "");

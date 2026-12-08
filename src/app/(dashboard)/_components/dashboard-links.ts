@@ -1,6 +1,6 @@
 import {
   Banknote, BriefcaseBusiness, ChartNoAxesColumnIncreasing, CirclePlay,
-  ClipboardCheck, GitBranch, Inbox, LayoutDashboard, Package, ReceiptText, Settings, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
+  ClipboardCheck, Inbox, LayoutDashboard, Package, ReceiptText, Settings, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -19,10 +19,11 @@ export const generationHref = "/generation";
 
 export const accountDashboardLinks: DashboardLink[] = [
   { href: referralHref, label: "রেফারেল", description: "আপনার রেফারেল লিংক ও সরাসরি সদস্যদের দেখুন।", icon: Share2 },
-  { href: generationHref, label: "জেনারেশন ট্রি", description: "আপনার নিজের রেফারেল নেটওয়ার্কের পাঁচটি জেনারেশন দেখুন।", icon: GitBranch },
   { href: "/balance", label: "ইউজার ওয়ালেট", description: "ইউজারদের মোট ওয়ালেট ব্যালেন্স ও উইথড্রের হিসাব দেখুন।", icon: Wallet },
   { href: "/transactions", label: "লেনদেন", icon: ReceiptText },
 ];
+
+export const referralDashboardLinks = accountDashboardLinks.filter(({ href }) => href === referralHref);
 
 export const dashboardLinks: DashboardLink[] = [
   {
@@ -39,7 +40,9 @@ export const dashboardLinks: DashboardLink[] = [
     title: "ইউজার লিস্ট",
     description: "ইউজার তৈরি করুন এবং অ্যাকাউন্টের তথ্য ও স্ট্যাটাস পরিচালনা করুন।",
     icon: UsersRound,
+    permission: "users.manage",
   },
+  ...referralDashboardLinks,
   {
     href: "/submissions",
     label: "জমা যাচাই",
@@ -61,6 +64,7 @@ export const dashboardLinks: DashboardLink[] = [
     title: "ভিডিও ম্যানেজ",
     description: "কাজের নির্দেশনা ও ট্রেনিং ভিডিও যোগ করুন।",
     icon: CirclePlay,
+    permission: "videos.manage",
   },
   {
     href: "/products",
@@ -68,6 +72,7 @@ export const dashboardLinks: DashboardLink[] = [
     title: "প্রোডাক্ট ম্যানেজ",
     description: "বেবি প্রোডাক্ট ক্যাটালগ। দাম, ছবি ও স্ট্যাটাস আপডেট করুন।",
     icon: ShoppingBag,
+    permission: "products.manage",
   },
   {
     href: "/packages",

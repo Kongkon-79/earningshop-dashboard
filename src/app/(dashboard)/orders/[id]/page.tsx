@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { getDashboardUser } from "@/lib/dashboard-auth";
+import { requireDashboardPermission } from "@/lib/require-dashboard-permission";
 import { formatProductPrice } from "@/lib/product-catalog";
 import OrderControls from "../_components/order-controls";
 import { getAdminOrder } from "../_components/order-data";
@@ -9,7 +9,7 @@ import {
 } from "../_components/order-ui";
 
 export default async function OrderPage({ params }: { params: { id: string } }) {
-  const { accessToken, id, role } = await getDashboardUser();
+  const { accessToken, id, role } = await requireDashboardPermission("orders.manage");
   const result = await getAdminOrder(accessToken, params.id);
   const order = result.ok ? result.result.data : null;
   return (
