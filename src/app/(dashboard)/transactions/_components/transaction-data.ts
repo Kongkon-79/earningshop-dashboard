@@ -1,14 +1,20 @@
 import { z } from "zod";
 import { backendApiUrl } from "@/lib/backend-url";
 
-export const transactionTypes = ["all", "task_reward", "generation_commission", "withdrawal", "adjustment"] as const;
+const ledgerTypes = [
+  "task_reward", "generation_commission", "withdrawal", "adjustment",
+  "referral_income", "subadmin_income", "reselling_income", "other_work_income",
+  "purchase_reward", "order_payment", "order_refund",
+] as const;
+export const transactionTypes = ["all", ...ledgerTypes] as const;
 export const transactionType = z.enum(transactionTypes);
 export const transactionsPerPage = 15;
 
 const transaction = z.object({
   _id: z.string().min(1),
   userId: z.string().min(1),
-  type: z.enum(["task_reward", "generation_commission", "withdrawal", "adjustment"]),
+  type: z.enum(ledgerTypes),
+  source: z.enum(["main", "token"]).nullish(),
   amount: z.number().finite(),
   createdAt: z.string().nullish(),
   level: z.number().int().nullish(),

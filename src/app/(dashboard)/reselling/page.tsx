@@ -79,7 +79,13 @@ export default async function ResellingAdminPage({ searchParams }: { searchParam
                   <div className="min-w-0 space-y-0.5 text-sm">
                     <p className="font-bold text-slate-900">{item.productName ?? "অজানা প্রোডাক্ট"} <span className="font-normal text-slate-500">· কোড {item.productCode} · {item.quantity ?? 1} পিস</span></p>
                     <p className="text-slate-700">সদস্য: {item.userId?.fullName ?? "—"} ({item.userId?.phoneNumber ?? item.userId?.email ?? "—"})</p>
-                    {(item.customerName || item.customerPhone) && <p className="text-slate-600">কাস্টমার: {item.customerName} {item.customerPhone} {item.customerAddress}</p>}
+                    {(item.customerName || item.customerPhone || item.customerAddress) && (
+                      <div className="mt-1 space-y-0.5 rounded-lg bg-slate-50 px-3 py-2 text-slate-700">
+                        {item.customerName && <p>কাস্টমার: <span className="font-semibold text-slate-900">{item.customerName}</span></p>}
+                        {item.customerPhone && <p>মোবাইল: <bdi dir="ltr">{item.customerPhone}</bdi></p>}
+                        {item.customerAddress && <p>ঠিকানা: {item.customerAddress}</p>}
+                      </div>
+                    )}
                     {item.note && <p className="text-slate-600">নোট: {item.note}</p>}
                     {item.createdAt && <p className="text-xs text-slate-500">{dateFormat.format(new Date(item.createdAt))}</p>}
                     {item.status !== "pending" && (

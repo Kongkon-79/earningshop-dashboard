@@ -55,6 +55,11 @@ export const adminPermissionOptions = [
     description: "রিসেলিং সাবমিশন যাচাই করে রিসেলিং ইনকাম যোগ বা প্রত্যাখ্যান করুন।",
   },
   {
+    value: "otherwork.manage",
+    label: "অন্যান্য কাজ যাচাই",
+    description: "সদস্যদের টাকা তোলার স্ক্রিনশট যাচাই করে অনুমোদন দিন ও ব্যালেন্স যোগ করুন।",
+  },
+  {
     value: "settings.manage",
     label: "প্ল্যাটফর্ম সেটিংস",
     description: "সার্ভিস চার্জ, শপিং টোকেন % ও নোটিশ বোর্ড পরিবর্তন করুন।",
