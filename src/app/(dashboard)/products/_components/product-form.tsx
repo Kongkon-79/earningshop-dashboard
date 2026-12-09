@@ -43,6 +43,8 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     discountPrice: details?.discountPrice ?? "",
     rewardTokens: details?.rewardTokens ?? 0,
     tokenPrice: details?.tokenPrice ?? "",
+    productCode: details?.productCode ?? "",
+    resellCommission: details?.resellCommission ?? 0,
     status,
   };
   const title = product ? "প্রোডাক্ট সম্পাদনা" : "নতুন প্রোডাক্ট";
@@ -176,8 +178,12 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
                 <input name="discountPrice" type="number" min={0} step="any" inputMode="decimal" placeholder="যেমন, ৩০০" defaultValue={defaults.discountPrice} required className={fieldClass} />
               </label>
               <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                রিওয়ার্ড টোকেন
-                <input name="rewardTokens" type="number" min={0} max={Number.MAX_SAFE_INTEGER} step={1} inputMode="numeric" defaultValue={defaults.rewardTokens} className={fieldClass} />
+                প্রোডাক্ট কোড (রিসেলিং)
+                <input name="productCode" type="text" maxLength={60} placeholder="যেমন, BP-101" defaultValue={defaults.productCode} className={fieldClass} />
+              </label>
+              <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                রিসেলিং কমিশন / পিস (৳)
+                <input name="resellCommission" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={defaults.resellCommission} className={fieldClass} />
               </label>
               <label className="block min-w-0 text-sm font-semibold text-slate-800">
                 টোকেন মূল্য (ঐচ্ছিক)

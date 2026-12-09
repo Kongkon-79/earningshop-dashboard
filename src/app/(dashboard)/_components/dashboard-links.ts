@@ -1,6 +1,6 @@
 import {
   Banknote, BriefcaseBusiness, ChartNoAxesColumnIncreasing, CirclePlay,
-  ClipboardCheck, Inbox, LayoutDashboard, Package, ReceiptText, Settings, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
+  ClipboardCheck, Inbox, LayoutDashboard, Package, ReceiptText, Repeat2, Settings, SlidersHorizontal, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -89,6 +89,21 @@ export const dashboardLinks: DashboardLink[] = [
     description: "পেমেন্ট যাচাই ও ডেলিভারি স্ট্যাটাস পরিচালনা করুন।",
     icon: Inbox,
     permission: "orders.manage",
+  },
+  {
+    href: "/reselling",
+    label: "রিসেলিং",
+    title: "রিসেলিং যাচাই",
+    description: "সদস্যদের জমা দেওয়া প্রোডাক্ট কোড ও স্ক্রিনশট দেখে সেল নিশ্চিত করুন এবং ইনকাম যোগ করুন।",
+    icon: Repeat2,
+    permission: "reselling.manage",
+  },
+  {
+    href: "/platform-settings",
+    label: "প্ল্যাটফর্ম সেটিংস",
+    description: "সার্ভিস চার্জ %, শপিং টোকেন %, সর্বনিম্ন উইথড্র ও নোটিশ বোর্ড।",
+    icon: SlidersHorizontal,
+    permission: "settings.manage",
   },
   {
     href: "/admin-permissions",

@@ -89,13 +89,11 @@ export default async function ReportsContainer() {
       amount: data.generationCommission,
       detail: data.transactionCounts?.generationCommissions == null ? undefined : `${countFormat.format(data.transactionCounts.generationCommissions)}টি রেকর্ড`,
     },
-    ...(data.referralBonus == null ? [] : [{
-      label: "এর মধ্যে সরাসরি রেফারেল বোনাস",
-      amount: data.referralBonus,
-      detail: data.transactionCounts?.referralBonuses == null
-        ? "জেনারেশন কমিশনের অংশ; মোটের সঙ্গে আবার যোগ করবেন না"
-        : `${countFormat.format(data.transactionCounts.referralBonuses)}টি · জেনারেশন কমিশনের অন্তর্ভুক্ত`,
-    }]),
+    ...(data.referralBonus == null ? [] : [{ label: "রেফার ইনকাম (সরাসরি রেফার বোনাস)", amount: data.referralBonus }]),
+    ...(data.subAdminIncome == null ? [] : [{ label: "সাব-অ্যাডমিন ইনকাম", amount: data.subAdminIncome }]),
+    ...(data.resellingIncome == null ? [] : [{ label: "রিসেলিং ইনকাম", amount: data.resellingIncome }]),
+    ...(data.purchaseReward == null ? [] : [{ label: "শপিং টোকেন (ক্রয় রিওয়ার্ড)", amount: data.purchaseReward }]),
+    ...(data.orderWalletUsed == null ? [] : [{ label: "অর্ডারে ব্যবহৃত ওয়ালেট", amount: -data.orderWalletUsed }]),
     ...(data.adjustmentCredits == null ? [] : [{
       label: "অ্যাডমিনের ব্যালেন্স যোগ",
       amount: data.adjustmentCredits,
@@ -148,6 +146,34 @@ export default async function ReportsContainer() {
             <a href="/reports" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-emerald-700">আবার চেষ্টা করুন</a>
           )}
         </div>
+      )}
+
+      {data.profit && (
+        <section aria-labelledby="report-profit" className="min-w-0 overflow-hidden rounded-2xl border border-emerald-200 bg-white">
+          <h2 id="report-profit" className="border-b border-emerald-100 bg-emerald-50 px-4 py-4 text-lg font-bold sm:px-5">
+            মেইন অ্যাডমিন প্রফিট
+          </h2>
+          <dl className="divide-y divide-slate-100 text-sm">
+            {[
+              ["প্যাকেজ থেকে রেফার বোনাস প্রদান", -data.profit.packageReferralPaid],
+              ["প্যাকেজ থেকে জেনারেশন প্রদান", -data.profit.packageGenerationPaid],
+              ["প্যাকেজ থেকে সাব-অ্যাডমিন প্রদান", -data.profit.packageSubAdminPaid],
+              ["প্যাকেজ থেকে কোম্পানির লাভ", data.profit.packageCompanyProfit],
+              ["উইথড্র সার্ভিস চার্জ", data.profit.withdrawalServiceCharges],
+              ["টোকেন/ওয়ালেট ব্যবহারের সার্ভিস চার্জ", data.profit.walletOrderServiceCharges],
+            ].map(([label, amount]) => (
+              <div key={label as string} className="flex justify-between gap-3 px-4 py-3 sm:px-5">
+                <dt className="font-semibold">{label}</dt>
+                <dd className={cn("font-semibold tabular-nums", (amount as number) < 0 ? "text-rose-700" : "text-emerald-800")}>{formatAmount(amount as number)}</dd>
+              </div>
+            ))}
+            <div className="flex justify-between gap-3 bg-slate-900 px-4 py-4 text-white sm:px-5">
+              <dt className="font-bold">মোট কোম্পানির প্রফিট</dt>
+              <dd className="text-lg font-bold tabular-nums">{formatAmount(data.profit.totalCompanyProfit)}</dd>
+            </div>
+          </dl>
+          {data.subAdmins != null && <p className="px-4 py-3 text-xs text-slate-600 sm:px-5">মোট সাব-অ্যাডমিন: {countFormat.format(data.subAdmins)}</p>}
+        </section>
       )}
 
       <section aria-labelledby="report-transactions" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">

@@ -16,6 +16,7 @@ export const userListResponse = z.object({
     referredBy: z.string().nullish(),
     createdAt: z.string().nullish(),
     balance: z.number().nullish(),
+    isSubAdmin: z.boolean().nullish(),
   })),
 });
 

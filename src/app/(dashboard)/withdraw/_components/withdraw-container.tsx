@@ -21,7 +21,7 @@ const statusColors = {
   paid: "border-emerald-200 bg-emerald-50 text-emerald-800",
   rejected: "border-rose-200 bg-rose-50 text-rose-800",
 };
-const paymentLabels = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" };
+const paymentLabels = { hand_cash: "হ্যান্ড ক্যাশ", bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট", mobile_recharge: "মোবাইল রিচার্জ" };
 const dateFormat = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 const localeNumber = new Intl.NumberFormat("bn-BD");
 const linkClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -53,7 +53,7 @@ function WithdrawalRow({ withdrawal, requester }: { withdrawal: Withdrawal; requ
             <span>ইউজার আইডি <bdi className="select-all text-slate-700">{userId}</bdi></span>
           )}
           <span aria-hidden="true">·</span>
-          <span>{paymentLabels[paymentMethod]}</span>
+          <span>{paymentLabels[paymentMethod]}{withdrawal.source === "token" ? " · টোকেন উইথড্র" : ""}</span>
           <span aria-hidden="true">·</span>
           <bdi dir="ltr" className="select-all tabular-nums">{phoneNumber}</bdi>
         </p>

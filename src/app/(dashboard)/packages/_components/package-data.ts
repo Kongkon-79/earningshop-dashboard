@@ -12,6 +12,8 @@ const packageRecord = z.object({
   price: z.number(),
   generationCount: z.number(),
   perGeneration: z.number(),
+  referralBonus: z.number().nullish(),
+  subAdminBonus: z.number().nullish(),
   status: packageStatus,
 });
 

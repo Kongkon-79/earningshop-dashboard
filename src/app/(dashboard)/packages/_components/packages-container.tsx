@@ -82,6 +82,14 @@ function PackageList({ items, meta }: { items: PackageRecord[]; meta: PackagePag
               <dt className="text-slate-600">জেনারেশন কমিশন</dt>
               <dd className="font-semibold text-slate-800">{number.format(item.generationCount)} × {formatProductPrice(item.perGeneration)}</dd>
             </dl>
+            <dl className="grid grid-cols-2 gap-x-2 gap-y-1 rounded-xl bg-slate-50 p-2.5 text-xs">
+              <dt className="text-slate-600">রেফার বোনাস</dt>
+              <dd className="text-right font-semibold">{formatProductPrice(item.referralBonus ?? 30)}</dd>
+              <dt className="text-slate-600">সাব-অ্যাডমিন</dt>
+              <dd className="text-right font-semibold">{formatProductPrice(item.subAdminBonus ?? 7)}</dd>
+              <dt className="text-slate-600">কোম্পানির লাভ</dt>
+              <dd className="text-right font-bold text-emerald-800">{formatProductPrice(Math.round((item.price - (item.referralBonus ?? 30) - item.generationCount * item.perGeneration - (item.subAdminBonus ?? 7)) * 100) / 100)}</dd>
+            </dl>
             <div className="mt-auto flex flex-wrap items-center gap-2">
               <PackageEditor item={item} />
               <PackageAvailabilityButton item={item} />
@@ -91,10 +99,7 @@ function PackageList({ items, meta }: { items: PackageRecord[]; meta: PackagePag
                 triggerLabel={`${item.name} মুছুন`}
                 successMessage="প্যাকেজ মুছে ফেলা হয়েছে।"
                 returnHref="/packages?tab=packages"
-                deleteAction={async () => {
-                  const result = await deletePackageRecord(item._id);
-                  return result.success ? { success: true } : { success: false, message: result.message };
-                }}
+                deleteAction={deletePackageRecord.bind(null, item._id)}
               />
             </div>
           </li>

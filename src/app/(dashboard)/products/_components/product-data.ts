@@ -13,6 +13,8 @@ const productRecord = z.object({
   discountPrice: z.number().nullish(),
   rewardTokens: z.number().nullish(),
   tokenPrice: z.number().nullish(),
+  productCode: z.string().nullish(),
+  resellCommission: z.number().nullish(),
   image: z.array(z.string()).nullish(),
   status: z.string().nullish(),
 }).transform((product) => ({
@@ -24,6 +26,8 @@ const productRecord = z.object({
   discountPrice: product.discountPrice ?? product.orginalPrice ?? product.price ?? null,
   rewardTokens: product.rewardTokens ?? 0,
   tokenPrice: product.tokenPrice ?? null,
+  productCode: product.productCode ?? "",
+  resellCommission: product.resellCommission ?? 0,
   images: product.image ?? [],
   status: product.status ?? "active",
 }));

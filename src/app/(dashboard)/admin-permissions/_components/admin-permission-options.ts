@@ -49,4 +49,14 @@ export const adminPermissionOptions = [
     label: "রিপোর্ট দেখা",
     description: "কাজের রিওয়ার্ড, উইথড্র ও যাচাইকৃত পেমেন্টের হিসাব দেখুন।",
   },
+  {
+    value: "reselling.manage",
+    label: "রিসেলিং যাচাই",
+    description: "রিসেলিং সাবমিশন যাচাই করে রিসেলিং ইনকাম যোগ বা প্রত্যাখ্যান করুন।",
+  },
+  {
+    value: "settings.manage",
+    label: "প্ল্যাটফর্ম সেটিংস",
+    description: "সার্ভিস চার্জ, শপিং টোকেন % ও নোটিশ বোর্ড পরিবর্তন করুন।",
+  },
 ] as const;

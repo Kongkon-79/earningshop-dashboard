@@ -42,15 +42,23 @@ export function PackageEditor({ item }: { item?: PackageRecord }) {
       <div className="grid min-w-0 grid-cols-1 gap-3.5 min-[400px]:grid-cols-2">
         <label className={fieldLabel}>
           <span>মূল্য (৳) <span className="text-rose-700" aria-hidden="true">*</span></span>
-          <Input name="price" type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={item?.price} placeholder="100" required className={inputClass} />
+          <Input name="price" type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={item?.price ?? 70} placeholder="70" required className={inputClass} />
         </label>
         <label className={fieldLabel}>
           <span>জেনারেশন সংখ্যা <span className="text-rose-700" aria-hidden="true">*</span></span>
-          <Input name="generationCount" type="number" inputMode="numeric" min={0} max={5} step={1} defaultValue={item?.generationCount} placeholder="0–5" required className={inputClass} />
+          <Input name="generationCount" type="number" inputMode="numeric" min={0} max={5} step={1} defaultValue={item?.generationCount ?? 5} placeholder="0–5" required className={inputClass} />
         </label>
         <label className={fieldLabel}>
           <span>প্রতি জেনারেশনে (৳) <span className="text-rose-700" aria-hidden="true">*</span></span>
-          <Input name="perGeneration" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={item?.perGeneration} placeholder="5" required className={inputClass} />
+          <Input name="perGeneration" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={item?.perGeneration ?? 4} placeholder="4" required className={inputClass} />
+        </label>
+        <label className={fieldLabel}>
+          <span>সরাসরি রেফার বোনাস (৳) <span className="text-rose-700" aria-hidden="true">*</span></span>
+          <Input name="referralBonus" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={item?.referralBonus ?? 30} placeholder="30" required className={inputClass} />
+        </label>
+        <label className={fieldLabel}>
+          <span>সাব-অ্যাডমিন বোনাস (৳) <span className="text-rose-700" aria-hidden="true">*</span></span>
+          <Input name="subAdminBonus" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={item?.subAdminBonus ?? 7} placeholder="7" required className={inputClass} />
         </label>
         <label className={fieldLabel}>
           <span>স্ট্যাটাস</span>

@@ -12,8 +12,13 @@ const packageInput = z.object({
   price: numberInput.pipe(z.number().min(0.01).multipleOf(0.01)),
   generationCount: numberInput.pipe(z.number().int().min(0).max(5)),
   perGeneration: numberInput.pipe(z.number().nonnegative().multipleOf(0.01)),
+  referralBonus: numberInput.pipe(z.number().nonnegative().multipleOf(0.01)),
+  subAdminBonus: numberInput.pipe(z.number().nonnegative().multipleOf(0.01)),
   status: packageStatus,
-});
+}).refine(
+  (p) => p.referralBonus + p.generationCount * p.perGeneration + p.subAdminBonus <= p.price + 1e-9,
+  { message: "distribution" },
+);
 
 const savedPackage = z.object({
   success: z.literal(true),
@@ -55,7 +60,7 @@ async function mutatePackage({ path, method, id, status, body, successMessage }:
 export async function savePackage(id: string | null, form: FormData): Promise<PackageActionResult> {
   const parsed = packageInput.safeParse(form instanceof FormData ? Object.fromEntries(form) : null);
   if ((id !== null && !packageId.safeParse(id).success) || !parsed.success) {
-    return { success: false, message: "নাম, মূল্য ও জেনারেশন কমিশনের তথ্য যাচাই করুন। জেনারেশন সংখ্যা ০ থেকে ৫ হতে পারে।" };
+    return { success: false, message: "নাম, মূল্য ও জেনারেশন কমিশনের তথ্য যাচাই করুন। জেনারেশন সংখ্যা ০ থেকে ৫ হতে পারে। রেফার + জেনারেশন + সাব-অ্যাডমিন বোনাস প্যাকেজ মূল্যের বেশি হতে পারবে না।" };
   }
 
   return mutatePackage({
