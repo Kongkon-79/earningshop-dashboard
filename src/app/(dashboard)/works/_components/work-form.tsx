@@ -8,7 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import ProductPhoto from "../../products/_components/product-photo";
 import { productImageHint } from "../../products/_components/product-image";
 import { archiveWork, loadWork, saveWork } from "./work-actions";
-import type { ManagedWork } from "./work-data";
+import { workKindMeta, type ManagedWork, type WorkKind } from "./work-data";
 import { workDateInputValue } from "./work-format";
 
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -19,9 +19,10 @@ const danger = `${buttonClass} border border-red-200 bg-white text-red-700 shado
 const dialogClass = "w-[calc(100%_-_1.5rem)] max-h-[calc(100dvh_-_1.5rem)] rounded-2xl bg-[#faf9f5] sm:rounded-2xl motion-reduce:animate-none [&>button]:grid [&>button]:size-11 [&>button]:place-items-center";
 const fieldClass = "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700";
 
-const fieldNames = ["title", "description", "instructions", "reward", "deadlineAt", "image", "url", "videoUrl", "status"] as const;
+const fieldNames = ["title", "description", "instructions", "reward", "deadlineAt", "walletNumber", "url", "videoUrl", "status"] as const;
 
-export function WorkEditor({ work }: { work?: ManagedWork }) {
+export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?: WorkKind }) {
+  const { noun, path } = workKindMeta[kind];
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -76,8 +77,8 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
       }
 
       setOpen(false);
-      toast.success(work ? "কাজ আপডেট হয়েছে।" : "নতুন কাজ যোগ হয়েছে।");
-      if (!work) router.replace("/works");
+      toast.success(work ? `${noun} আপডেট হয়েছে।` : `নতুন ${noun} যোগ হয়েছে।`);
+      if (!work) router.replace(path);
     } catch {
       setError("কাজ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
     } finally {
@@ -105,14 +106,14 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
         ) : (
           <button id="new-work" type="button" className={primary}>
             <Plus aria-hidden="true" className="size-5" />
-            নতুন কাজ
+            নতুন {noun}
           </button>
         )}
       </DialogTrigger>
       <DialogContent closeLabel="কাজ ফর্ম বন্ধ করুন" className={`${dialogClass} flex max-w-xl flex-col gap-0 overflow-hidden p-0`}>
         <div className="shrink-0 border-b border-slate-200 px-4 pb-3 pt-4 pr-16 sm:px-6 sm:pr-16">
           <DialogTitle className="text-xl font-bold leading-snug text-slate-900">
-            {work ? "কাজ সম্পাদনা" : "নতুন কাজ"}
+            {work ? `${noun} সম্পাদনা` : `নতুন ${noun}`}
           </DialogTitle>
           <DialogDescription className="sr-only">কাজের তথ্য দিয়ে সংরক্ষণ করুন।</DialogDescription>
         </div>
@@ -126,8 +127,14 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
           <form onSubmit={submit} noValidate aria-busy={pending} className="flex min-h-0 flex-col">
             <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
               <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
+                {!work && <input type="hidden" name="kind" value={kind} />}
+                {kind === "work" && (
+                  <p className="rounded-xl bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900">
+                    এই কাজের কোনো শেষ তারিখ নেই, সবসময় চালু থাকবে। বন্ধ করতে চাইলে স্ট্যাটাস নিষ্ক্রিয় করুন বা আর্কাইভ করুন।
+                  </p>
+                )}
                 <label className="block text-sm font-semibold text-slate-800">
-                  কাজের নাম
+                  {kind === "work" ? "কাজের নাম" : "টাস্কের নাম"}
                   <input name="title" placeholder="যেমন, প্রোডাক্ট রিভিউ" defaultValue={details?.title} required className={fieldClass} />
                 </label>
                 <label className="block text-sm font-semibold text-slate-800">
@@ -142,11 +149,13 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
                   রিওয়ার্ড (৳)
                   <input name="reward" type="number" min="0" step="any" inputMode="decimal" placeholder="যেমন, ২০" defaultValue={details?.reward} required className={fieldClass} />
                 </label>
-                <label className="block text-sm font-semibold text-slate-800">
-                  শেষ তারিখ
-                  <input name="deadlineAt" type="date" defaultValue={workDateInputValue(details?.deadlineAt)} required className={fieldClass} />
-                  <span className="mt-1 block text-xs font-normal text-slate-600">বাংলাদেশ সময় রাত ১১:৫৯ পর্যন্ত</span>
-                </label>
+                {kind === "task" && (
+                  <label className="block text-sm font-semibold text-slate-800">
+                    শেষ তারিখ
+                    <input name="deadlineAt" type="date" defaultValue={workDateInputValue(details?.deadlineAt)} required className={fieldClass} />
+                    <span className="mt-1 block text-xs font-normal text-slate-600">বাংলাদেশ সময় রাত ১১:৫৯ পর্যন্ত</span>
+                  </label>
+                )}
                 <label className="block text-sm font-semibold text-slate-800">
                   কাজের লিংক (ঐচ্ছিক)
                   <input name="url" type="url" dir="ltr" placeholder="https://example.com/task" defaultValue={details?.url} className={fieldClass} />
@@ -162,9 +171,9 @@ export function WorkEditor({ work }: { work?: ManagedWork }) {
                 </label>
                 {details?.image && <ProductPhoto src={details.image} alt="কাজের বর্তমান ছবি" preview />}
                 <label className="block text-sm font-semibold text-slate-800">
-                  ছবির লিংক (ঐচ্ছিক)
-                  <input name="image" type="url" dir="ltr" placeholder="https://example.com/image.jpg" defaultValue={details?.image} className={fieldClass} />
-                  {details?.image && <span className="mt-1 block text-xs font-normal text-slate-600">ছবি বদলাতে নতুন লিংক দিন।</span>}
+                  উইথড্র ওয়ালেট নাম্বার (ঐচ্ছিক)
+                  <input name="walletNumber" dir="ltr" maxLength={100} placeholder="যেমন, 01XXXXXXXXX বা ওয়ালেট আইডি" defaultValue={details?.walletNumber} className={fieldClass} />
+                  <span className="mt-1 block text-xs font-normal text-slate-600">এই কাজের টাকা যে ওয়ালেটে তুলতে হবে, সদস্যরা কাজের বিস্তারিততে নাম্বারটি দেখবে।</span>
                 </label>
                 <label className="block text-sm font-semibold text-slate-800">
                   স্ট্যাটাস

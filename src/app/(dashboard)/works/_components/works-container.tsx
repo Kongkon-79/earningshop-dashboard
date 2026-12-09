@@ -3,20 +3,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { cn } from "@/lib/utils";
-import { getManagedWorks, worksPerPage } from "./work-data";
+import { getManagedWorks, workKindMeta, worksPerPage, type WorkKind } from "./work-data";
 import { RetryWorks, WorkArchive, WorkEditor } from "./work-form";
 import { formatWorkDate, formatWorkReward } from "./work-format";
 
 const pageNumber = new Intl.NumberFormat("bn-BD");
 const pageLinkClass = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
-function worksHref(page: number) {
-  return page > 1 ? `/works?tasksPage=${page}` : "/works";
-}
-
-export default async function WorksContainer({ tasksPage = 1 }: { tasksPage?: number }) {
+export default async function WorksContainer({ tasksPage = 1, kind = "task" }: { tasksPage?: number; kind?: WorkKind }) {
+  const { noun, path } = workKindMeta[kind];
+  const worksHref = (page: number) => (page > 1 ? `${path}?tasksPage=${page}` : path);
   const { accessToken } = await getDashboardUser();
-  const result = await getManagedWorks(accessToken, tasksPage);
+  const result = await getManagedWorks(accessToken, tasksPage, kind);
 
   if (result.kind === "denied") {
     return <p role="alert" className="mt-[var(--dashboard-gutter)] rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">কাজ ব্যবস্থাপনার অনুমতি পাওয়া যায়নি।</p>;
@@ -28,7 +26,14 @@ export default async function WorksContainer({ tasksPage = 1 }: { tasksPage?: nu
 
   return (
     <section aria-label="কাজ ব্যবস্থাপনা" className="space-y-4 pt-[var(--dashboard-gutter)]">
-      <div className="flex justify-end"><WorkEditor /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-600">
+          {kind === "work"
+            ? "বাইরের কাজ এখানে যোগ করে রাখুন। এগুলোর শেষ তারিখ নেই, সবসময় সদস্যদের কাছে থাকবে।"
+            : "আপনার নিজের দেওয়া টাস্ক। প্রতিটির শেষ তারিখ থাকবে, তারিখ পার হলে সদস্যরা আর দেখবে না।"}
+        </p>
+        <WorkEditor kind={kind} />
+      </div>
 
       {items.length > 0 ? (
         <ul aria-label="কাজের তালিকা" className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
@@ -51,6 +56,12 @@ export default async function WorksContainer({ tasksPage = 1 }: { tasksPage?: nu
                   </div>
                   <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-relaxed text-slate-600">
                     <span>{formatWorkReward(work.reward)}</span>
+                    {kind === "task" && formatWorkDate(work.deadlineAt) && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="whitespace-nowrap">শেষ: {formatWorkDate(work.deadlineAt)}</span>
+                      </>
+                    )}
                     {date && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -60,7 +71,7 @@ export default async function WorksContainer({ tasksPage = 1 }: { tasksPage?: nu
                   </p>
                 </div>
                 <div className="ml-auto flex shrink-0 gap-2">
-                  <WorkEditor work={work} />
+                  <WorkEditor work={work} kind={kind} />
                   <WorkArchive work={work} />
                 </div>
               </li>
@@ -71,7 +82,7 @@ export default async function WorksContainer({ tasksPage = 1 }: { tasksPage?: nu
         <div className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center">
           <ClipboardList aria-hidden="true" className="size-7 text-slate-500" />
           <p className="text-sm font-semibold text-slate-700">
-            {result.kind === "ready" ? "এখনো কোনো কাজ যোগ করা হয়নি।" : "কাজের তালিকা লোড করা যায়নি।"}
+            {result.kind === "ready" ? `এখনো কোনো ${noun} যোগ করা হয়নি।` : `${noun}ের তালিকা লোড করা যায়নি।`}
           </p>
           {result.kind === "error" && <RetryWorks />}
         </div>

@@ -1,6 +1,6 @@
 import {
   Banknote, BriefcaseBusiness, ChartNoAxesColumnIncreasing, CirclePlay,
-  ClipboardCheck, Inbox, LayoutDashboard, Package, ReceiptText, Repeat2, Settings, SlidersHorizontal, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
+  ClipboardCheck, ClipboardList, Hammer, Inbox, LayoutDashboard, Package, ReceiptText, Repeat2, Settings, SlidersHorizontal, Share2, ShieldCheck, ShoppingBag, UsersRound, Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -52,10 +52,18 @@ export const dashboardLinks: DashboardLink[] = [
   },
   {
     href: "/works",
+    label: "টাস্ক",
+    title: "টাস্ক ম্যানেজ",
+    description: "আপনার নিজের দেওয়া টাস্ক যোগ করুন, প্রতিটির শেষ তারিখ থাকবে। সদস্যরা ড্যাশবোর্ড থেকে জমা দেবেন।",
+    icon: BriefcaseBusiness,
+    permission: "tasks.manage",
+  },
+  {
+    href: "/permanent-works",
     label: "কাজ",
     title: "কাজ ম্যানেজ",
-    description: "নতুন কাজ যোগ করুন। ইউজাররা ড্যাশবোর্ড থেকে কাজ জমা দিতে পারবেন।",
-    icon: BriefcaseBusiness,
+    description: "বাইরের কাজ যোগ করে রাখুন। এগুলোর শেষ তারিখ নেই, সবসময় সদস্যদের কাছে থাকবে।",
+    icon: Hammer,
     permission: "tasks.manage",
   },
   {
@@ -91,6 +99,14 @@ export const dashboardLinks: DashboardLink[] = [
     permission: "orders.manage",
   },
   {
+    href: "/other-work",
+    label: "অন্যান্য কাজ",
+    title: "অন্যান্য কাজ যাচাই",
+    description: "সদস্যদের টাকা তোলার স্ক্রিনশট দেখে একই জায়গা থেকে অনুমোদন দিন ও ব্যালেন্স যোগ করুন।",
+    icon: ClipboardList,
+    permission: "otherwork.manage",
+  },
+  {
     href: "/reselling",
     label: "রিসেলিং",
     title: "রিসেলিং যাচাই",
@@ -101,7 +117,7 @@ export const dashboardLinks: DashboardLink[] = [
   {
     href: "/platform-settings",
     label: "প্ল্যাটফর্ম সেটিংস",
-    description: "সার্ভিস চার্জ %, শপিং টোকেন %, সর্বনিম্ন উইথড্র ও নোটিশ বোর্ড।",
+    description: "সার্ভিস চার্জ %, শপিং টোকেন %, সর্বনিম্ন উইথড্র, পেমেন্ট নম্বর, নোটিশ বোর্ড ও স্লাইডার ছবি।",
     icon: SlidersHorizontal,
     permission: "settings.manage",
   },
@@ -127,6 +143,6 @@ export const dashboardLinks: DashboardLink[] = [
     icon: ChartNoAxesColumnIncreasing,
     permission: "reports.read",
   },
-  { href: "/transactions", label: "লেনদেন", icon: ReceiptText, permission: "reports.read" },
+  { href: "/transactions", label: "লেনদেন", description: "সব ইউজারের টাকার হিসাবের খাতা: কে কবে কোন কারণে কত টাকা পেয়েছে বা তুলেছে।", icon: ReceiptText, permission: "reports.read" },
   { href: "/settings", label: "সেটিংস", icon: Settings },
 ];

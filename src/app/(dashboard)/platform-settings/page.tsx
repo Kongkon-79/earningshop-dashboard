@@ -1,7 +1,29 @@
 import { z } from "zod";
 import { backendApiUrl } from "@/lib/backend-url";
 import { requireDashboardPermission } from "@/lib/require-dashboard-permission";
+import BannerManager, { type Banner } from "./_components/banner-manager";
 import SettingsForm from "./_components/settings-form";
+
+const bannerResponse = z.object({
+  success: z.literal(true),
+  data: z.array(z.object({
+    _id: z.string(),
+    image: z.string().nullish(),
+    heading: z.string().nullish(),
+    description: z.string().nullish(),
+  })),
+});
+
+async function getBanners(): Promise<Banner[] | null> {
+  try {
+    const query = new URLSearchParams({ limit: "50", sortBy: "createdAt", sortOrder: "desc" });
+    const response = await fetch(backendApiUrl("/banner", query), { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return null;
+    return bannerResponse.safeParse(await response.json()).data?.data ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const settingsResponse = z.object({
   success: z.literal(true),
@@ -33,11 +55,14 @@ export default async function PlatformSettingsPage() {
     settings = null;
   }
 
+  const banners = await getBanners();
+
   return (
-    <div className="mx-auto w-full max-w-4xl pt-[var(--dashboard-gutter)]">
+    <div className="mx-auto w-full max-w-4xl space-y-5 pt-[var(--dashboard-gutter)]">
       {settings ? <SettingsForm settings={settings} isSuperadmin={user.role === "superadmin"} /> : (
         <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">সেটিংস লোড করা যায়নি।</p>
       )}
+      <BannerManager banners={banners} />
     </div>
   );
 }

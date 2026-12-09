@@ -18,10 +18,13 @@ const workFields = z.strictObject({
   reward: z.string().trim().min(1, "রিওয়ার্ড দিন।").pipe(
     z.coerce.number<string>().nonnegative("রিওয়ার্ড শূন্য বা তার বেশি হতে হবে।"),
   ),
-  deadlineAt: z.string().trim().pipe(z.iso.date("সঠিক শেষ তারিখ দিন।")),
+  kind: z.enum(["task", "work"]).optional(),
+  // Required for টাস্ক, not used for permanent কাজ (checked in saveWork).
+  deadlineAt: z.string().trim().pipe(z.union([z.iso.date(), z.literal("")], { error: "সঠিক শেষ তারিখ দিন।" })).optional(),
   image: z.string().trim().pipe(z.union([imageLink, z.literal("")], { error: "সঠিক ছবির লিংক দিন।" })).optional(),
   url: optionalWorkLink.optional(),
   videoUrl: optionalWorkLink.optional(),
+  walletNumber: z.string().trim().max(100, "ওয়ালেট নাম্বার সর্বোচ্চ ১০০ অক্ষর।").optional(),
   status: z.string().trim().min(1, "স্ট্যাটাস নির্বাচন করুন।"),
 });
 const workUpdate = workFields.extend({
@@ -66,6 +69,9 @@ export async function saveWork(id: string | null, formData: FormData): Promise<A
   const input = (id ? workUpdate : workFields).safeParse(values);
   if (!input.success) return { success: false, message: input.error.issues[0]?.message ?? "কাজের তথ্য যাচাই করুন।" };
   if (id && !file && Object.keys(input.data).length === 0) return { success: true };
+  if (!id && input.data.kind !== "work" && !input.data.deadlineAt) {
+    return { success: false, message: "টাস্কের শেষ তারিখ দিন।" };
+  }
 
   const fallback = "কাজ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।";
   const { deadlineAt, image, url, videoUrl, ...fields } = input.data;
@@ -97,6 +103,7 @@ export async function saveWork(id: string | null, formData: FormData): Promise<A
   }
 
   revalidatePath("/works");
+  revalidatePath("/permanent-works");
   return { success: true };
 }
 
@@ -115,5 +122,6 @@ export async function archiveWork(id: string): Promise<ActionResult> {
   }
 
   revalidatePath("/works");
+  revalidatePath("/permanent-works");
   return { success: true };
 }

@@ -13,10 +13,17 @@ const count = new Intl.NumberFormat("bn-BD");
 const dateFormat = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 const typeLabels = {
   all: "সব লেনদেন",
-  task_reward: "কাজের রিওয়ার্ড",
+  task_reward: "টাস্ক/কাজের রিওয়ার্ড",
   generation_commission: "জেনারেশন কমিশন",
+  referral_income: "রেফার বোনাস",
+  subadmin_income: "সাব-অ্যাডমিন বোনাস",
+  reselling_income: "রিসেলিং ইনকাম",
+  other_work_income: "অন্যান্য কাজের ইনকাম",
+  purchase_reward: "শপিং টোকেন (কেনাকাটার রিওয়ার্ড)",
+  order_payment: "অর্ডারে টোকেন ব্যবহার",
+  order_refund: "অর্ডার বাতিলে টোকেন ফেরত",
   withdrawal: "উইথড্র",
-  adjustment: "ব্যালেন্স সমন্বয়",
+  adjustment: "ব্যালেন্স সমন্বয় (অ্যাডমিন)",
 } satisfies Record<TransactionFilter, string>;
 
 function transactionHref(type: TransactionFilter, userId: string, page: number) {
@@ -28,7 +35,7 @@ function transactionHref(type: TransactionFilter, userId: string, page: number) 
 }
 
 function signedAmount(item: WalletTransaction) {
-  return item.type === "withdrawal" || (item.type === "adjustment" && item.adjustmentType === "debit")
+  return item.type === "withdrawal" || item.type === "order_payment" || (item.type === "adjustment" && item.adjustmentType === "debit")
     ? -item.amount : item.amount;
 }
 
@@ -56,6 +63,7 @@ function TransactionRow({ item }: { item: WalletTransaction }) {
           {!item.user?.fullName && !item.user?.email && <span>ইউজার আইডি <bdi dir="ltr">{item.userId}</bdi></span>}
           {Number.isFinite(timestamp) && <time dateTime={item.createdAt ?? undefined}>{dateFormat.format(timestamp)}</time>}
         </p>
+        {item.type === "withdrawal" && item.source === "token" && <p className="text-xs font-semibold text-indigo-800">টোকেন উইথড্র</p>}
         {item.type === "withdrawal" && (item.serviceCharge != null || item.netAmount != null) && (
           <p className="text-xs text-slate-600">
             সার্ভিস চার্জ {item.serviceCharge == null ? "—" : "৳" + money.format(item.serviceCharge)}
@@ -111,7 +119,7 @@ export default async function TransactionsContainer({ searchParams }: { searchPa
     <section lang="bn" aria-labelledby="transactions-title" className="mx-auto w-full max-w-[69rem] space-y-4 pt-[var(--dashboard-gutter)] sm:space-y-5">
       <header className="space-y-1">
         <h1 id="transactions-title" className="text-xl font-bold sm:text-2xl">ওয়ালেট লেনদেন</h1>
-        <p className="text-sm leading-relaxed text-slate-600">সব ইউজারের রিওয়ার্ড, কমিশন, উইথড্র ও ব্যালেন্স সমন্বয়ের রেকর্ড দেখুন।</p>
+        <p className="text-sm leading-relaxed text-slate-600">সব ইউজারের টাকার হিসাবের খাতা: কে কবে কোন কারণে কত টাকা পেয়েছে বা তুলেছে। ধরন বা ইউজার আইডি দিয়ে খুঁজতে পারবেন। কোনো ইউজারের ব্যালেন্স নিয়ে প্রশ্ন উঠলে এখান থেকে মিলিয়ে দেখুন।</p>
       </header>
 
       <form action="/transactions" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(14rem,1.5fr)_auto] sm:items-end sm:p-4">

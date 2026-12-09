@@ -178,7 +178,7 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
                 <input name="discountPrice" type="number" min={0} step="any" inputMode="decimal" placeholder="যেমন, ৩০০" defaultValue={defaults.discountPrice} required className={fieldClass} />
               </label>
               <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                প্রোডাক্ট কোড (রিসেলিং)
+                প্রোডাক্ট কোড (ওয়েবসাইটে কার্ডে দেখাবে)
                 <input name="productCode" type="text" maxLength={60} placeholder="যেমন, BP-101" defaultValue={defaults.productCode} className={fieldClass} />
               </label>
               <label className="block min-w-0 text-sm font-semibold text-slate-800">

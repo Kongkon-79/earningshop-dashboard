@@ -3,6 +3,13 @@ import { backendApiUrl } from "@/lib/backend-url";
 
 export const worksPerPage = 12;
 
+/** task = admin's own task with a deadline ("টাস্ক"); work = permanent outside work ("কাজ"). */
+export type WorkKind = "task" | "work";
+export const workKindMeta: Record<WorkKind, { noun: string; path: string }> = {
+  task: { noun: "টাস্ক", path: "/works" },
+  work: { noun: "কাজ", path: "/permanent-works" },
+};
+
 const workRecord = z.object({
   _id: z.string().min(1),
   title: z.string(),
@@ -11,11 +18,12 @@ const workRecord = z.object({
   reward: z.number().nonnegative(),
   deadlineAt: z.string().nullish(),
   image: z.string().nullish(),
+  walletNumber: z.string().nullish(),
   url: z.string().nullish(),
   videoUrl: z.string().nullish(),
   status: z.string().nullish(),
   createdAt: z.string().nullish(),
-}).transform(({ _id, title, description, instructions, reward, deadlineAt, image, url, videoUrl, status, createdAt }) => ({
+}).transform(({ _id, title, description, instructions, reward, deadlineAt, image, walletNumber, url, videoUrl, status, createdAt }) => ({
   id: _id,
   title,
   description: description ?? "",
@@ -23,6 +31,7 @@ const workRecord = z.object({
   reward,
   deadlineAt: deadlineAt ?? "",
   image: image ?? "",
+  walletNumber: walletNumber ?? "",
   url: url ?? "",
   videoUrl: videoUrl ?? "",
   status: status || "active",
@@ -57,9 +66,9 @@ export function workRequest(accessToken: string, options: {
   });
 }
 
-export async function getManagedWorks(accessToken: string, page: number): Promise<WorkList> {
+export async function getManagedWorks(accessToken: string, page: number, kind: WorkKind = "task"): Promise<WorkList> {
   try {
-    const query = new URLSearchParams({ page: String(page), limit: String(worksPerPage) });
+    const query = new URLSearchParams({ page: String(page), limit: String(worksPerPage), kind });
     const response = await workRequest(accessToken, { query });
     if (response.status === 401 || response.status === 403) return { kind: "denied" };
     if (!response.ok) return { kind: "error" };
