@@ -149,6 +149,19 @@ export default function SubmissionReview({ submission: row }: { submission: Admi
           </a>
         )}
 
+        {submission?.profileLink && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+            <p className="font-semibold text-slate-900">প্রোফাইল লিংক</p>
+            {/^https?:\/\//i.test(submission.profileLink) ? (
+              <a href={submission.profileLink} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="mt-1 inline-flex items-center gap-1 break-all font-semibold text-teal-800 underline-offset-4 hover:underline">
+                {submission.profileLink} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+              </a>
+            ) : (
+              <bdi dir="ltr" className="mt-1 block select-all break-all text-slate-800">{submission.profileLink}</bdi>
+            )}
+          </div>
+        )}
+
         {submission?.note && <p className="whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm text-slate-800 [overflow-wrap:anywhere]">{submission.note}</p>}
         {error && (
           <div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-900">

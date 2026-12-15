@@ -24,6 +24,8 @@ const workFields = z.strictObject({
   image: z.string().trim().pipe(z.union([imageLink, z.literal("")], { error: "সঠিক ছবির লিংক দিন।" })).optional(),
   url: optionalWorkLink.optional(),
   videoUrl: optionalWorkLink.optional(),
+  // Empty = no limit.
+  quantity: z.string().trim().regex(/^\d{0,7}$/, "পরিমাণ সঠিক সংখ্যায় দিন।").transform((value) => (value ? Number(value) : 0)).optional(),
   walletNumber: z.string().trim().max(100, "ওয়ালেট নাম্বার সর্বোচ্চ ১০০ অক্ষর।").optional(),
   status: z.string().trim().min(1, "স্ট্যাটাস নির্বাচন করুন।"),
 });

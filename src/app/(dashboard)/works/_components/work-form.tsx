@@ -19,7 +19,7 @@ const danger = `${buttonClass} border border-red-200 bg-white text-red-700 shado
 const dialogClass = "w-[calc(100%_-_1.5rem)] max-h-[calc(100dvh_-_1.5rem)] rounded-2xl bg-[#faf9f5] sm:rounded-2xl motion-reduce:animate-none [&>button]:grid [&>button]:size-11 [&>button]:place-items-center";
 const fieldClass = "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700";
 
-const fieldNames = ["title", "description", "instructions", "reward", "deadlineAt", "walletNumber", "url", "videoUrl", "status"] as const;
+const fieldNames = ["title", "description", "instructions", "reward", "deadlineAt", "walletNumber", "quantity", "url", "videoUrl", "status"] as const;
 
 export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?: WorkKind }) {
   const { noun, path } = workKindMeta[kind];
@@ -56,7 +56,7 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
     const file = fields.get("imageFile");
     if (typeof file !== "string" && !file?.size) fields.delete("imageFile");
     if (details) {
-      const current = { ...details, reward: String(details.reward), deadlineAt: workDateInputValue(details.deadlineAt) };
+      const current = { ...details, reward: String(details.reward), deadlineAt: workDateInputValue(details.deadlineAt), quantity: details.quantity ? String(details.quantity) : "" };
       for (const name of fieldNames) {
         if (String(fields.get(name)).trim() === current[name].trim()) fields.delete(name);
       }
@@ -156,6 +156,13 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
                     <span className="mt-1 block text-xs font-normal text-slate-600">বাংলাদেশ সময় রাত ১১:৫৯ পর্যন্ত</span>
                   </label>
                 )}
+                <label className="block text-sm font-semibold text-slate-800">
+                  কাজের পরিমাণ (কতজন করতে পারবে)
+                  <input name="quantity" type="number" min="0" step="1" inputMode="numeric" placeholder="যেমন, ১০০ (খালি রাখলে সীমাহীন)" defaultValue={details?.quantity || ""} className={fieldClass} />
+                  <span className="mt-1 block text-xs font-normal text-slate-600">
+                    যেমন ১০০ দিলে ১০০ জন জমা দেওয়ার সাথে সাথে কাজটি বন্ধ হয়ে যাবে, শেষ তারিখের আগে হলেও। ১০১ নম্বর জমা নেওয়া হবে না। কোনো জমা বাতিল করলে সেই জায়গা আবার খালি হবে।
+                  </span>
+                </label>
                 <label className="block text-sm font-semibold text-slate-800">
                   কাজের লিংক (ঐচ্ছিক)
                   <input name="url" type="url" dir="ltr" placeholder="https://example.com/task" defaultValue={details?.url} className={fieldClass} />

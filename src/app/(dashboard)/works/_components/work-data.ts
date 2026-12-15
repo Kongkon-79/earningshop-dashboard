@@ -19,11 +19,13 @@ const workRecord = z.object({
   deadlineAt: z.string().nullish(),
   image: z.string().nullish(),
   walletNumber: z.string().nullish(),
+  quantity: z.number().nonnegative().nullish(),
+  usedSlots: z.number().nonnegative().nullish(),
   url: z.string().nullish(),
   videoUrl: z.string().nullish(),
   status: z.string().nullish(),
   createdAt: z.string().nullish(),
-}).transform(({ _id, title, description, instructions, reward, deadlineAt, image, walletNumber, url, videoUrl, status, createdAt }) => ({
+}).transform(({ _id, title, description, instructions, reward, deadlineAt, image, walletNumber, quantity, usedSlots, url, videoUrl, status, createdAt }) => ({
   id: _id,
   title,
   description: description ?? "",
@@ -32,6 +34,9 @@ const workRecord = z.object({
   deadlineAt: deadlineAt ?? "",
   image: image ?? "",
   walletNumber: walletNumber ?? "",
+  /** 0 = no limit. */
+  quantity: quantity ?? 0,
+  usedSlots: usedSlots ?? 0,
   url: url ?? "",
   videoUrl: videoUrl ?? "",
   status: status || "active",

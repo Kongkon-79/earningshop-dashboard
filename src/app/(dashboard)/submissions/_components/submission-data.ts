@@ -19,16 +19,19 @@ const submissionRecord = z.object({
   status: submissionStatus,
   reward: z.number().nonnegative().nullish(),
   imageUrl: z.string().nullish(),
+  walletAddress: z.string().nullish(),
   note: z.string().nullish(),
   createdAt: z.string().nullish(),
   reviewedAt: z.string().nullish(),
-}).transform(({ _id, taskTitle, taskId, userId, status, reward, imageUrl, note, createdAt, reviewedAt }) => ({
+}).transform(({ _id, taskTitle, taskId, userId, status, reward, imageUrl, walletAddress, note, createdAt, reviewedAt }) => ({
   id: _id,
   taskTitle: taskTitle?.trim() || (typeof taskId === "object" ? taskId?.title?.trim() : undefined) || "কাজের জমা",
   userName: typeof userId === "object" ? userId?.fullName?.trim() || undefined : undefined,
   status,
   reward: reward ?? undefined,
   imageUrl: webUrl.safeParse(imageUrl).data,
+  /** Member's profile link (stored in walletAddress). */
+  profileLink: walletAddress?.trim() || undefined,
   note: note?.trim() || undefined,
   createdAt: createdAt ?? undefined,
   reviewedAt: reviewedAt ?? undefined,

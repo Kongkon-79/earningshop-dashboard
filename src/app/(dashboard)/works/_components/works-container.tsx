@@ -7,6 +7,9 @@ import { getManagedWorks, workKindMeta, worksPerPage, type WorkKind } from "./wo
 import { RetryWorks, WorkArchive, WorkEditor } from "./work-form";
 import { formatWorkDate, formatWorkReward } from "./work-format";
 
+const countFormatter = new Intl.NumberFormat("bn-BD");
+const formatCount = (value: number) => countFormatter.format(value);
+
 const pageNumber = new Intl.NumberFormat("bn-BD");
 const pageLinkClass = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
@@ -56,6 +59,12 @@ export default async function WorksContainer({ tasksPage = 1, kind = "task" }: {
                   </div>
                   <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-relaxed text-slate-600">
                     <span>{formatWorkReward(work.reward)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className={cn("whitespace-nowrap", work.quantity > 0 && work.usedSlots >= work.quantity && "font-semibold text-rose-700")}>
+                      {work.quantity > 0
+                        ? `জমা ${formatCount(work.usedSlots)} / ${formatCount(work.quantity)}${work.usedSlots >= work.quantity ? " (পূর্ণ)" : ""}`
+                        : `জমা ${formatCount(work.usedSlots)} · সীমাহীন`}
+                    </span>
                     {kind === "task" && formatWorkDate(work.deadlineAt) && (
                       <>
                         <span aria-hidden="true">·</span>
