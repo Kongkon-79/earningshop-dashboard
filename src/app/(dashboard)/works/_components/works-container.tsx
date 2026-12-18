@@ -32,10 +32,17 @@ export default async function WorksContainer({ tasksPage = 1, kind = "task" }: {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">
           {kind === "work"
-            ? "বাইরের কাজ এখানে যোগ করে রাখুন। এগুলোর শেষ তারিখ নেই, সবসময় সদস্যদের কাছে থাকবে।"
+            ? "বাইরের কাজ এখানে যোগ করে রাখুন। এগুলোর শেষ তারিখ নেই, সবসময় সদস্যদের কাছে থাকবে এবং তারা উইথড্র স্ক্রিনশট জমা দিতে পারবে।"
             : "আপনার নিজের দেওয়া টাস্ক। প্রতিটির শেষ তারিখ থাকবে, তারিখ পার হলে সদস্যরা আর দেখবে না।"}
         </p>
-        <WorkEditor kind={kind} />
+        <div className="flex flex-wrap items-center gap-2">
+          {kind === "work" && (
+            <Link href="/submissions?kind=work" className={pageLinkClass}>
+              উইথড্র জমা যাচাই <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          )}
+          <WorkEditor kind={kind} />
+        </div>
       </div>
 
       {items.length > 0 ? (

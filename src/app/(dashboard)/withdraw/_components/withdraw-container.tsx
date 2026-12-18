@@ -6,11 +6,9 @@ import { Button } from "@/components/ui/button";
 import { getDashboardUser } from "@/lib/dashboard-auth";
 import { formatProductPrice } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
-import {
-  getAdminWithdrawals, getWithdrawerNames, readWithdrawalFilter, withdrawalsPerPage,
-  type Withdrawal, type WithdrawalFilter,
-} from "./withdraw-data";
+import { getAdminWithdrawals, getWithdrawerNames, readWithdrawalFilter, withdrawalsPerPage, type Withdrawal, type WithdrawalFilter } from "./withdraw-data";
 import WithdrawReview from "./withdraw-review";
+import UserWalletDialog from "../../users/_components/user-wallet-dialog";
 
 export type WithdrawSearchParams = { status?: string | string[]; page?: string | string[] };
 
@@ -73,11 +71,18 @@ function WithdrawalRow({ withdrawal, requester }: { withdrawal: Withdrawal; requ
           <p className="whitespace-pre-line text-sm text-rose-800">কারণ {note}</p>
         )}
       </div>
-      {status === "pending" && (
-        <div className="min-w-0 sm:shrink-0">
+      <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+        {status === "pending" && (
           <WithdrawReview withdrawal={{ _id, amount, phoneNumber }} paymentLabel={paymentLabels[paymentMethod]} requester={requester} />
-        </div>
-      )}
+        )}
+        {userId && (
+          <UserWalletDialog
+            userId={userId}
+            fullName={requester ?? userId}
+            label="ব্যালেন্স যোগ করুন"
+          />
+        )}
+      </div>
     </li>
   );
 }

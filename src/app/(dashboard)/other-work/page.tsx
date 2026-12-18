@@ -4,6 +4,7 @@ import { backendApiUrl } from "@/lib/backend-url";
 import { requireDashboardPermission } from "@/lib/require-dashboard-permission";
 import { cn } from "@/lib/utils";
 import OtherWorkReview from "./_components/other-work-review";
+import UserWalletDialog from "../users/_components/user-wallet-dialog";
 
 const statuses = ["pending", "approved", "rejected", "all"] as const;
 const statusLabels = { pending: "পেন্ডিং", approved: "অনুমোদিত", rejected: "প্রত্যাখ্যাত", all: "সব" };
@@ -23,7 +24,10 @@ const listSchema = z.object({
     approvedAmount: z.number().nullish(),
     adminNote: z.string().nullish(),
     createdAt: z.string().nullish(),
-    userId: z.object({ fullName: z.string().nullish(), email: z.string().nullish(), phoneNumber: z.string().nullish() }).nullish(),
+    userId: z.union([
+      z.string(),
+      z.object({ _id: z.string().optional(), fullName: z.string().nullish(), email: z.string().nullish(), phoneNumber: z.string().nullish() }),
+    ]).nullish(),
   }).passthrough()),
 });
 
@@ -66,12 +70,16 @@ export default async function OtherWorkAdminPage({ searchParams }: { searchParam
         <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">কোনো সাবমিশন নেই।</p>
       ) : (
         <ul className="space-y-3">
-          {result.data.map((item) => (
+          {result.data.map((item) => {
+            const member = typeof item.userId === "object" && item.userId ? item.userId : null;
+            const memberId = typeof item.userId === "string" ? item.userId : member?._id;
+            const memberName = member?.fullName ?? member?.phoneNumber ?? member?.email ?? "সদস্য";
+            return (
             <li key={item._id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap justify-between gap-3">
                 <div className="min-w-0 space-y-0.5 text-sm">
                   <p className="font-bold text-slate-900">{item.workName}</p>
-                  <p className="text-slate-700">সদস্য: {item.userId?.fullName ?? "—"} ({item.userId?.phoneNumber ?? item.userId?.email ?? "—"})</p>
+                  <p className="text-slate-700">সদস্য: {member?.fullName ?? "—"} ({member?.phoneNumber ?? member?.email ?? "—"})</p>
                   {item.claimedAmount != null && <p className="text-slate-700">সদস্যের দাবি: <strong>৳{amountFormat.format(item.claimedAmount)}</strong></p>}
                   {item.note && <p className="text-slate-600">নোট: {item.note}</p>}
                   {item.createdAt && <p className="text-xs text-slate-500">{dateFormat.format(new Date(item.createdAt))}</p>}
@@ -79,6 +87,11 @@ export default async function OtherWorkAdminPage({ searchParams }: { searchParam
                     <p className="text-xs font-semibold text-slate-700">
                       {statusLabels[item.status]}{item.approvedAmount != null ? ` · ৳${amountFormat.format(item.approvedAmount)} যোগ হয়েছে` : ""}{item.adminNote ? ` · ${item.adminNote}` : ""}
                     </p>
+                  )}
+                  {memberId && (
+                    <div className="pt-2">
+                      <UserWalletDialog userId={memberId} fullName={memberName} label="ব্যালেন্স যোগ করুন" />
+                    </div>
                   )}
                 </div>
                 <a href={item.screenshotUrl} target="_blank" rel="noreferrer" className="shrink-0" title="বড় করে দেখুন">
@@ -88,7 +101,8 @@ export default async function OtherWorkAdminPage({ searchParams }: { searchParam
               </div>
               {item.status === "pending" && <OtherWorkReview id={item._id} claimed={item.claimedAmount ?? null} />}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

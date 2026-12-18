@@ -42,7 +42,6 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     originalPrice: details?.originalPrice ?? "",
     discountPrice: details?.discountPrice ?? "",
     rewardTokens: details?.rewardTokens ?? 0,
-    tokenPrice: details?.tokenPrice ?? "",
     productCode: details?.productCode ?? "",
     resellCommission: details?.resellCommission ?? 0,
     status,
@@ -185,9 +184,12 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
                 রিসেলিং কমিশন / পিস (৳)
                 <input name="resellCommission" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={defaults.resellCommission} className={fieldClass} />
               </label>
-              <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                টোকেন মূল্য (ঐচ্ছিক)
-                <input name="tokenPrice" type="number" min={1} max={Number.MAX_SAFE_INTEGER} step={1} inputMode="numeric" placeholder="যেমন, ২০০" defaultValue={defaults.tokenPrice} className={fieldClass} />
+              <label className="block min-w-0 text-sm font-semibold text-slate-800 sm:col-span-2">
+                শপিং টোকেন রিওয়ার্ড / পিস (৳) (ঐচ্ছিক)
+                <input name="rewardTokens" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={defaults.rewardTokens} className={fieldClass} />
+                <span className="mt-1 block text-xs font-normal text-slate-600">
+                  শুধুমাত্র স্থায়ী সদস্যরা ডেলিভারির পর এই টোকেন পাবেন (০ রাখলে সেটিংসের % অনুযায়ী যোগ হবে)। সাধারণ কাস্টমার এটি দেখবে না।
+                </span>
               </label>
             </div>
             <label className="block text-sm font-semibold text-slate-800">

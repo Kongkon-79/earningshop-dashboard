@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { cn } from "@/lib/utils";
 import { loadSubmission, reviewSubmission, type ReviewFailure } from "./submission-actions";
 import type { AdminSubmission, SubmissionDecision } from "./submission-data";
+import UserWalletDialog from "../../users/_components/user-wallet-dialog";
 
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
 const secondary = cn(button, "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-teal-700");
@@ -27,7 +28,13 @@ export function ReloadSubmissions() {
   );
 }
 
-export default function SubmissionReview({ submission: row }: { submission: AdminSubmission }) {
+export default function SubmissionReview({
+  submission: row,
+  isSuperadmin = false,
+}: {
+  submission: AdminSubmission;
+  isSuperadmin?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"review" | "reject" | "delete">("review");
@@ -36,11 +43,14 @@ export default function SubmissionReview({ submission: row }: { submission: Admi
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ReviewFailure>();
   const [imageFailed, setImageFailed] = useState(false);
+  const [approveAmount, setApproveAmount] = useState("");
+  const [approveNote, setApproveNote] = useState("");
   const inFlight = useRef(false);
   const detailRequest = useRef(0);
   const reviewBlocked = error?.reason === "permission" || error?.reason === "session" || error?.reason === "forbidden";
   const canReview = !reviewBlocked && submission?.status === "pending";
   const canDelete = !reviewBlocked && (canReview || submission?.status === "rejected");
+  const isPermanentWork = (submission?.kind ?? row.kind) === "work";
 
   async function readDetails() {
     const request = ++detailRequest.current;
@@ -49,8 +59,14 @@ export default function SubmissionReview({ submission: row }: { submission: Admi
     try {
       const result = await loadSubmission(row.id);
       if (request !== detailRequest.current) return;
-      if (result.success) setSubmission(result.submission);
-      else setDetailError(result.message);
+      if (result.success) {
+        setSubmission(result.submission);
+        const initialAmount = result.submission.claimedAmount ?? result.submission.reward;
+        setApproveAmount(initialAmount && initialAmount > 0 ? String(initialAmount) : "");
+        setApproveNote("");
+      } else {
+        setDetailError(result.message);
+      }
     } catch {
       if (request === detailRequest.current) setDetailError("জমার বিস্তারিত লোড করা যায়নি।");
     }
@@ -71,12 +87,26 @@ export default function SubmissionReview({ submission: row }: { submission: Admi
 
   async function decide(decision: SubmissionDecision, note?: string) {
     if (inFlight.current || !submission || !(decision === "delete" ? canDelete : canReview)) return;
+    let verifiedAmount: number | undefined;
+    if (decision === "approve" && isPermanentWork) {
+      const parsed = Math.round(Number(approveAmount) * 100) / 100;
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        setError({ success: false, reason: "error", message: "ইউজারের অ্যাকাউন্টে কত টাকা যোগ হবে তা সঠিকভাবে লিখুন।" });
+        return;
+      }
+      verifiedAmount = parsed;
+    }
     inFlight.current = true;
     setSaving(true);
     setError(undefined);
 
     try {
-      const result = await reviewSubmission(submission.id, decision, note);
+      const result = await reviewSubmission(
+        submission.id,
+        decision,
+        decision === "approve" ? approveNote : note,
+        verifiedAmount,
+      );
       if (!result.success) {
         if (result.reason === "stale") {
           setOpen(false);
@@ -90,7 +120,7 @@ export default function SubmissionReview({ submission: row }: { submission: Admi
 
       setOpen(false);
       toast.success({
-        approve: "জমাটি অনুমোদন করা হয়েছে।",
+        approve: isPermanentWork ? "সাবমিট ডান! টাকা ইউজারের অন্যান্য ব্যালেন্সে যোগ হয়েছে।" : "জমাটি অনুমোদন করা হয়েছে।",
         reject: "জমাটি প্রত্যাখ্যান করা হয়েছে।",
         delete: "জমাটি মুছে ফেলা হয়েছে।",
       }[decision]);
@@ -162,6 +192,19 @@ export default function SubmissionReview({ submission: row }: { submission: Admi
           </div>
         )}
 
+        {submission && isPermanentWork && (
+          <div className="rounded-xl border border-teal-100 bg-teal-50 p-3 text-sm text-teal-950">
+            {submission.claimedAmount !== undefined && (
+              <p>ইউজারের দাবি করা উইথড্র: <strong>৳{submission.claimedAmount.toLocaleString("bn-BD", { maximumFractionDigits: 2 })}</strong></p>
+            )}
+            {submission.status === "approved" && (submission.approvedAmount ?? submission.reward) !== undefined && (
+              <p className="mt-1 font-semibold text-emerald-800">
+                অন্যান্য ব্যালেন্সে যোগ হয়েছে: ৳{(submission.approvedAmount ?? submission.reward ?? 0).toLocaleString("bn-BD", { maximumFractionDigits: 2 })}
+              </p>
+            )}
+          </div>
+        )}
+
         {submission?.note && <p className="whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm text-slate-800 [overflow-wrap:anywhere]">{submission.note}</p>}
         {error && (
           <div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-900">
@@ -214,21 +257,69 @@ export default function SubmissionReview({ submission: row }: { submission: Admi
         )}
 
         {mode === "review" && canDelete && (
-          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
-            <button type="button" disabled={saving} className={secondary} onClick={() => { setError(undefined); setMode("delete"); }}>
-              <Trash2 aria-hidden="true" className="size-4" /> জমা মুছুন
-            </button>
-            {canReview && (
-              <>
-                <button type="button" disabled={saving} className={rejectButton} onClick={() => { setError(undefined); setMode("reject"); }}>
-                  <X aria-hidden="true" className="size-4" /> প্রত্যাখ্যান
-                </button>
-                <button type="button" disabled={saving} className={approveButton} onClick={() => void decide("approve")}>
-                  {saving ? <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> : <Check aria-hidden="true" className="size-4" />}
-                  {saving ? "সংরক্ষণ হচ্ছে…" : "অনুমোদন করুন"}
-                </button>
-              </>
+          <div className="space-y-3 border-t border-slate-200 pt-4">
+            {canReview && isPermanentWork && (
+              isSuperadmin ? (
+                <div className="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
+                  <label className="block text-xs font-semibold text-slate-800">
+                    অন্যান্য ব্যালেন্সে টাকা অ্যাড (৳)
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      inputMode="decimal"
+                      dir="ltr"
+                      value={approveAmount}
+                      disabled={saving}
+                      onChange={(event) => { setApproveAmount(event.currentTarget.value); setError(undefined); }}
+                      placeholder="স্ক্রিনশট মিলিয়ে টাকা লিখুন"
+                      className="mt-1 block h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-normal"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-slate-800">
+                    নোট (ঐচ্ছিক)
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={approveNote}
+                      disabled={saving}
+                      onChange={(event) => setApproveNote(event.currentTarget.value)}
+                      placeholder="যেমন, স্ক্রিনশট যাচাই সম্পন্ন"
+                      className="mt-1 block h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-normal"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <p className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                  শুধুমাত্র সুপার অ্যাডমিন স্ক্রিনশট মিলিয়ে ইউজারের অন্যান্য ব্যালেন্সে টাকা যোগ করতে পারবেন।
+                </p>
+              )
             )}
+            <div className="flex flex-wrap justify-end gap-2">
+              {submission?.userId && (
+                <UserWalletDialog
+                  userId={submission.userId}
+                  fullName={submission.userName ?? row.userName ?? submission.userId}
+                  label="ব্যালেন্স যোগ করুন"
+                />
+              )}
+              <button type="button" disabled={saving} className={secondary} onClick={() => { setError(undefined); setMode("delete"); }}>
+                <Trash2 aria-hidden="true" className="size-4" /> জমা মুছুন
+              </button>
+              {canReview && (
+                <>
+                  <button type="button" disabled={saving} className={rejectButton} onClick={() => { setError(undefined); setMode("reject"); }}>
+                    <X aria-hidden="true" className="size-4" /> প্রত্যাখ্যান
+                  </button>
+                  {(!isPermanentWork || isSuperadmin) && (
+                    <button type="button" disabled={saving} className={approveButton} onClick={() => void decide("approve")}>
+                      {saving ? <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> : <Check aria-hidden="true" className="size-4" />}
+                      {saving ? "সংরক্ষণ হচ্ছে…" : isPermanentWork ? "সাবমিট ডান (অন্যান্য ব্যালেন্সে যোগ)" : "অনুমোদন করুন"}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         )}
       </DialogContent>

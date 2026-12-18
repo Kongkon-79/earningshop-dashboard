@@ -15,7 +15,7 @@ const workFields = z.strictObject({
   title: z.string().trim().min(1, "কাজের নাম দিন।"),
   description: z.string().trim(),
   instructions: z.string().trim(),
-  reward: z.string().trim().min(1, "রিওয়ার্ড দিন।").pipe(
+  reward: z.string().trim().transform((value) => (value === "" ? "0" : value)).pipe(
     z.coerce.number<string>().nonnegative("রিওয়ার্ড শূন্য বা তার বেশি হতে হবে।"),
   ),
   kind: z.enum(["task", "work"]).optional(),

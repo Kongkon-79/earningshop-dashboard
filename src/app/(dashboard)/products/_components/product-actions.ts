@@ -12,7 +12,9 @@ const productForm = z.strictObject({
   description: z.string().trim().max(3000, "বর্ণনা ৩০০০ অক্ষরের মধ্যে রাখুন।"),
   originalPrice: z.string().trim().min(1, "মূল দাম দিন।").pipe(z.coerce.number<string>().nonnegative("মূল দাম শূন্য বা তার বেশি হতে হবে।")),
   discountPrice: z.string().trim().min(1, "বিক্রয়মূল্য দিন।").pipe(z.coerce.number<string>().nonnegative("বিক্রয়মূল্য শূন্য বা তার বেশি হতে হবে।")),
-  rewardTokens: z.string().trim().pipe(z.coerce.number<string>().int("রিওয়ার্ড টোকেন পূর্ণসংখ্যা হতে হবে।").nonnegative("রিওয়ার্ড টোকেন শূন্য বা তার বেশি হতে হবে।").max(Number.MAX_SAFE_INTEGER)).optional(),
+  rewardTokens: z.string().trim().transform((value) => value === "" ? 0 : Number(value)).pipe(
+    z.number().nonnegative("শপিং টোকেন শূন্য বা তার বেশি হতে হবে।").max(10_000_000),
+  ).optional(),
   tokenPrice: z.string().trim().transform((value) => value === "" ? null : Number(value)).pipe(
     z.number().int("টোকেন মূল্য পূর্ণসংখ্যা হতে হবে।").min(1, "টোকেন মূল্য অন্তত ১ হতে হবে।").max(Number.MAX_SAFE_INTEGER).nullable(),
   ).optional(),

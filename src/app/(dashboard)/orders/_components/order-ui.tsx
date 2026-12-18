@@ -45,8 +45,13 @@ export function formatTokens(tokens: number) {
   return `${tokens.toLocaleString("bn-BD")} টোকেন`;
 }
 
-export function orderTotal(order: Pick<AdminOrder, "paymentMethod" | "tokensSpent" | "totalPrice">) {
-  return order.paymentMethod === "token" ? formatTokens(order.tokensSpent) : formatProductPrice(order.totalPrice);
+export function orderTotal(order: Pick<AdminOrder, "paymentMethod" | "tokensSpent" | "totalPrice" | "walletCredit">) {
+  if (order.paymentMethod === "token") {
+    return order.tokensSpent > 0
+      ? formatTokens(order.tokensSpent)
+      : `${formatProductPrice(order.walletCredit || order.totalPrice)} (টোকেন)`;
+  }
+  return formatProductPrice(order.totalPrice);
 }
 
 export const linkClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";

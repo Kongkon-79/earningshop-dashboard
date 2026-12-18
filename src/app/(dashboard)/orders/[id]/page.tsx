@@ -50,8 +50,19 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
                 ))}
               </ul>
               <dl className="space-y-1.5 border-t border-slate-200 pt-3 text-sm">
-                {order.paymentMethod !== "token" && <div className="flex justify-between gap-3"><dt>ডেলিভারি চার্জ</dt><dd>{formatProductPrice(order.deliveryCharge)}</dd></div>}
+                {(order.paymentMethod !== "token" || order.deliveryCharge > 0) && (
+                  <div className="flex justify-between gap-3"><dt>ডেলিভারি চার্জ</dt><dd>{formatProductPrice(order.deliveryCharge)}</dd></div>
+                )}
+                {order.walletAmountUsed > 0 && (
+                  <>
+                    <div className="flex justify-between gap-3"><dt>টোকেন ব্যালেন্স ব্যবহৃত</dt><dd>{formatProductPrice(order.walletAmountUsed)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>অর্ডারে ছাড় (সার্ভিস চার্জ ৳{order.walletServiceCharge.toLocaleString("bn-BD", { maximumFractionDigits: 2 })} বাদে)</dt><dd>−{formatProductPrice(order.walletCredit)}</dd></div>
+                  </>
+                )}
                 <div className="flex justify-between gap-3 font-bold text-teal-900"><dt>{order.paymentStatus === "refunded" ? "ফেরত দেওয়া টোকেন" : "অর্ডারের মোট"}</dt><dd>{orderTotal(order)}</dd></div>
+                {order.purchaseReward > 0 && order.orderStatus !== "cancelled" && (
+                  <div className="flex justify-between gap-3 text-emerald-800"><dt>প্রদত্ত শপিং টোকেন</dt><dd>+{formatProductPrice(order.purchaseReward)}</dd></div>
+                )}
                 {order.rewardTokens > 0 && order.orderStatus !== "cancelled" && <div className="flex justify-between gap-3"><dt>{order.orderStatus === "delivered" ? "প্রদত্ত রিওয়ার্ড" : "ডেলিভারির পর রিওয়ার্ড"}</dt><dd>{formatTokens(order.rewardTokens)}</dd></div>}
               </dl>
             </div>

@@ -146,8 +146,18 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
                   <textarea name="instructions" placeholder="ইউজারকে কী করতে হবে লিখুন" defaultValue={details?.instructions} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
                 </label>
                 <label className="block text-sm font-semibold text-slate-800">
-                  রিওয়ার্ড (৳)
-                  <input name="reward" type="number" min="0" step="any" inputMode="decimal" placeholder="যেমন, ২০" defaultValue={details?.reward} required className={fieldClass} />
+                  {kind === "work" ? "আনুমানিক রিওয়ার্ড (৳) (ঐচ্ছিক)" : "রিওয়ার্ড (৳)"}
+                  <input
+                    name="reward"
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    placeholder={kind === "work" ? "০ (ইউজার উইথড্র পরিমাণ জমা দিবে)" : "যেমন, ২০"}
+                    defaultValue={details?.reward ?? (kind === "work" ? 0 : undefined)}
+                    required={kind !== "work"}
+                    className={fieldClass}
+                  />
                 </label>
                 {kind === "task" && (
                   <label className="block text-sm font-semibold text-slate-800">

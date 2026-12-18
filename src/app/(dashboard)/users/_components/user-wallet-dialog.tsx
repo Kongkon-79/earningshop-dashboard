@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,14 +14,29 @@ const amountFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 }
 const walletBreakdown = [
   ["কাজের রিওয়ার্ড", "taskRewards"],
   ["জেনারেশন কমিশন", "generationCommission"],
-  ["এর মধ্যে সরাসরি রেফারেল", "referralBonus"],
+  ["সরাসরি রেফারেল", "referralBonus"],
+  ["রিসেলিং ইনকাম", "resellingIncome"],
+  ["অন্যান্য কাজের ইনকাম", "otherWorkIncome"],
+  ["সাব-অ্যাডমিন ইনকাম", "subAdminIncome"],
+  ["শপিং টোকেন", "purchaseReward"],
+  ["উপলব্ধ টোকেন ব্যালেন্স", "tokenBalance"],
+  ["অর্ডারে ব্যবহৃত টোকেন", "orderWalletUsed"],
   ["ব্যালেন্স যোগ", "adjustmentCredits"],
   ["ব্যালেন্স বিয়োগ", "adjustmentDebits"],
   ["পেন্ডিং উইথড্র", "pendingWithdrawals"],
   ["পেইড উইথড্র", "paidWithdrawals"],
 ] as const;
 
-export default function UserWalletDialog({ userId, fullName }: { userId: string; fullName: string }) {
+export default function UserWalletDialog({
+  userId,
+  fullName,
+  label = "ব্যালেন্স",
+}: {
+  userId: string;
+  fullName: string;
+  label?: string;
+}) {
+  const router = useRouter();
   const pending = useRef(false);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -62,6 +78,7 @@ export default function UserWalletDialog({ userId, fullName }: { userId: string;
       setWallet(result.wallet);
       form.reset();
       toast.success("ইউজারের ব্যালেন্স সমন্বয় হয়েছে।");
+      router.refresh();
     } catch {
       setError("পরিবর্তনের ফল নিশ্চিত করা যায়নি। ব্যালেন্স আবার লোড করে দেখুন।");
     } finally {
@@ -74,7 +91,7 @@ export default function UserWalletDialog({ userId, fullName }: { userId: string;
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" className="min-h-11 rounded-xl border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 sm:min-h-10">
-          <Wallet aria-hidden="true" className="size-4" /> ব্যালেন্স
+          <Wallet aria-hidden="true" className="size-4" /> {label}
         </Button>
       </DialogTrigger>
       <DialogContent

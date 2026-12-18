@@ -92,6 +92,7 @@ export default async function ReportsContainer() {
     ...(data.referralBonus == null ? [] : [{ label: "রেফার ইনকাম (সরাসরি রেফার বোনাস)", amount: data.referralBonus }]),
     ...(data.subAdminIncome == null ? [] : [{ label: "সাব-অ্যাডমিন ইনকাম", amount: data.subAdminIncome }]),
     ...(data.resellingIncome == null ? [] : [{ label: "রিসেলিং ইনকাম", amount: data.resellingIncome }]),
+    ...(data.otherWorkIncome == null ? [] : [{ label: "অন্যান্য কাজের ইনকাম", amount: data.otherWorkIncome }]),
     ...(data.purchaseReward == null ? [] : [{ label: "শপিং টোকেন (ক্রয় রিওয়ার্ড)", amount: data.purchaseReward }]),
     ...(data.orderWalletUsed == null ? [] : [{ label: "অর্ডারে ব্যবহৃত ওয়ালেট", amount: -data.orderWalletUsed }]),
     ...(data.adjustmentCredits == null ? [] : [{

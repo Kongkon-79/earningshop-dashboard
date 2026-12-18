@@ -6,7 +6,12 @@ import { getDashboardUser } from "@/lib/dashboard-auth";
 import { getSubmission, submissionId, submissionRequest, type AdminSubmission, type SubmissionDecision } from "./submission-data";
 
 const reviewInput = z.discriminatedUnion("decision", [
-  z.object({ id: z.string().regex(submissionId), decision: z.literal("approve"), note: z.undefined() }),
+  z.object({
+    id: z.string().regex(submissionId),
+    decision: z.literal("approve"),
+    amount: z.number().positive().max(10_000_000).optional(),
+    note: z.string().trim().max(500).optional(),
+  }),
   z.object({ id: z.string().regex(submissionId), decision: z.literal("delete"), note: z.undefined() }),
   z.object({ id: z.string().regex(submissionId), decision: z.literal("reject"), note: z.string().trim().max(500).optional() }),
 ]);
@@ -30,9 +35,19 @@ export async function loadSubmission(id: string): Promise<SubmissionDetails> {
   return { success: false, message: "জমার বিস্তারিত লোড করা যায়নি।" };
 }
 
-export async function reviewSubmission(id: string, decision: SubmissionDecision, note?: string): Promise<ReviewResult> {
+export async function reviewSubmission(
+  id: string,
+  decision: SubmissionDecision,
+  note?: string,
+  amount?: number,
+): Promise<ReviewResult> {
   const admin = await getDashboardUser();
-  const input = reviewInput.safeParse({ id, decision, note });
+  const input = reviewInput.safeParse({
+    id,
+    decision,
+    note: note?.trim() ? note.trim() : undefined,
+    ...(decision === "approve" && amount !== undefined ? { amount } : {}),
+  });
   if (!input.success) return { success: false, reason: "error", message: "জমার তথ্য ও কারণ যাচাই করুন। কারণ সর্বোচ্চ ৫০০ অক্ষর হতে পারে।" };
 
   const deleting = decision === "delete";
@@ -70,6 +85,9 @@ export async function reviewSubmission(id: string, decision: SubmissionDecision,
   }
 
   revalidatePath("/submissions");
+  revalidatePath("/works");
+  revalidatePath("/permanent-works");
+  revalidatePath("/users");
   revalidatePath("/");
   return { success: true };
 }

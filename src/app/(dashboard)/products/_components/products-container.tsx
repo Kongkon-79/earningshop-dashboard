@@ -52,10 +52,9 @@ export default async function ProductsContainer({ page }: { page: number }) {
                       )}
                       {product.category && <> · {product.category}</>}
                     </p>
-                    {(product.rewardTokens > 0 || product.tokenPrice !== null) && (
-                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-emerald-800">
-                        {product.rewardTokens > 0 && <span>রিওয়ার্ড {product.rewardTokens.toLocaleString("bn-BD")} টোকেন</span>}
-                        {product.tokenPrice !== null && <span>টোকেন মূল্য {product.tokenPrice.toLocaleString("bn-BD")}</span>}
+                    {product.rewardTokens > 0 && (
+                      <p className="mt-1 text-xs font-medium text-emerald-800">
+                        শপিং টোকেন: +{formatProductPrice(product.rewardTokens)} (শুধু স্থায়ী সদস্য)
                       </p>
                     )}
                   </div>
