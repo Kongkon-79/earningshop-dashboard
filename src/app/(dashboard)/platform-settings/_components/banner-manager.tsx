@@ -7,7 +7,20 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { createBanner, deleteBanner, updateBanner } from "./banner-actions";
 
-export type Banner = { _id: string; image?: string | null; heading?: string | null; description?: string | null };
+export type BannerPlacement = "dashboard" | "home" | "both";
+export type Banner = {
+  _id: string;
+  image?: string | null;
+  heading?: string | null;
+  description?: string | null;
+  placement?: BannerPlacement | null;
+};
+
+const placementLabels: Record<BannerPlacement, string> = {
+  home: "ওয়েবসাইট হোমপেজ",
+  dashboard: "ইউজার ড্যাশবোর্ড",
+  both: "হোমপেজ ও ড্যাশবোর্ড দুইটাতেই",
+};
 
 const field = "mt-1.5 block h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm";
 const fileField = "mt-1.5 block w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-sm";
@@ -19,6 +32,14 @@ function BannerFields({ banner, imageRequired }: { banner?: Banner; imageRequire
         {imageRequired ? "ছবি" : "নতুন ছবি (বদলাতে চাইলে)"} {imageRequired && <span className="text-red-700">*</span>}
         <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required={imageRequired} className={fileField} />
         <span className="mt-1 block text-xs font-normal text-slate-600">চওড়া ছবি দিন (যেমন 1200×500), সর্বোচ্চ ৪ MB।</span>
+      </label>
+      <label className="text-sm font-semibold sm:col-span-2">
+        কোথায় দেখাবে <span className="text-red-700">*</span>
+        <select name="placement" required defaultValue={banner?.placement ?? (banner ? "dashboard" : "home")} className={field}>
+          <option value="home">{placementLabels.home}</option>
+          <option value="dashboard">{placementLabels.dashboard}</option>
+          <option value="both">{placementLabels.both}</option>
+        </select>
       </label>
       <label className="text-sm font-semibold">
         শিরোনাম (ঐচ্ছিক)
@@ -76,6 +97,9 @@ function BannerRow({ banner }: { banner: Banner }) {
         )}
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-semibold text-slate-900">{banner.heading || "শিরোনাম নেই"}</p>
+          <p className="mt-1 inline-block rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+            {placementLabels[banner.placement ?? "dashboard"]}
+          </p>
           {banner.description && <p className="text-slate-600">{banner.description}</p>}
         </div>
         <div className="flex gap-2">
@@ -103,7 +127,7 @@ function BannerRow({ banner }: { banner: Banner }) {
   );
 }
 
-/** Slider images shown at the top of the member dashboard. */
+/** Slider images for the website homepage and/or the member dashboard. */
 export default function BannerManager({ banners }: { banners: Banner[] | null }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -129,7 +153,10 @@ export default function BannerManager({ banners }: { banners: Banner[] | null })
       <div>
         <h2 className="text-lg font-bold">স্লাইডার ছবি</h2>
         <p className="mt-1 text-sm text-slate-600">
-          ইউজার ড্যাশবোর্ডের উপরে যে ছবিগুলো স্লাইড হয়ে আসে-যায়। নতুন ছবি যোগ, ছবি বদলানো বা মুছে ফেলা যাবে। সর্বশেষ ৮টি ছবি দেখাবে, নতুনটা আগে।
+          ওয়েবসাইটের হোমপেজ আর ইউজার ড্যাশবোর্ডের উপরে যে ছবিগুলো স্লাইড হয়। প্রতিটা ছবির জন্য কোথায় দেখাবে বেছে নিন। প্রতিটা জায়গায় সর্বশেষ ৮টি ছবি দেখাবে, নতুনটা আগে।
+        </p>
+        <p className="mt-1 text-sm text-slate-600">
+          হোমপেজের জন্য কোনো ছবি না থাকলে ওয়েবসাইট আগের ৩টা ডিফল্ট স্লাইড দেখায়। হোমপেজের জন্য একটা ছবি যোগ করলেই ডিফল্টগুলো সরে যাবে।
         </p>
       </div>
 

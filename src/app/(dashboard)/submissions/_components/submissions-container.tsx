@@ -27,12 +27,6 @@ const tabs = [
   ["all", "সব জমা"],
 ] as const;
 
-const kindTabs = [
-  ["all", "সব ধরন"],
-  ["work", "পার্মানেন্ট কাজ (উইথড্র)"],
-  ["task", "টাস্ক"],
-] as const;
-
 const dates = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 const numbers = new Intl.NumberFormat("bn-BD");
 const linkClass = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-teal-800 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700";
@@ -80,16 +74,6 @@ export default async function SubmissionsContainer({
           ))}
         </nav>
 
-        <nav aria-label="কাজের ধরন" className="flex flex-wrap gap-2">
-          {kindTabs.map(([itemKind, label]) => (
-            <Link key={itemKind} href={listHref(filter, itemKind)} prefetch={false} aria-current={itemKind === kind ? "page" : undefined} className={cn(
-              linkClass,
-              itemKind === kind && "border-emerald-800 bg-emerald-800 text-white hover:bg-emerald-900",
-            )}>
-              {label}
-            </Link>
-          ))}
-        </nav>
       </div>
 
       {result.ok && result.items.length > 0 ? (

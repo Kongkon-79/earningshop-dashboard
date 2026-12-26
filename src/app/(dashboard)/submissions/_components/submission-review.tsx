@@ -193,6 +193,21 @@ export default function SubmissionReview({
         )}
 
         {submission && isPermanentWork && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+            <p className="font-semibold">টাকা পাঠাতে হবে</p>
+            {submission.payoutNumber ? (
+              <p className="mt-1">
+                {({ bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" } as Record<string, string>)[submission.payoutMethod ?? ""] ?? submission.payoutMethod}:{" "}
+                <bdi dir="ltr" className="select-all font-bold">{submission.payoutNumber}</bdi>
+              </p>
+            ) : (
+              <p className="mt-1 text-xs">পুরনো জমা, নম্বর দেওয়া নেই। হাতে পেমেন্ট করুন।</p>
+            )}
+            <p className="mt-1 text-xs">টাকার পরিমাণ দিয়ে অনুমোদন করলে ইউজারের অন্যান্য ব্যালেন্স ও মোট ইনকামে যোগ হবে, আর উইথড্র তালিকায় পেইড হিসেবে থাকবে। টাকাটা আপনি সরাসরি এই নম্বরে পাঠান, সার্ভিস চার্জ নেই।</p>
+          </div>
+        )}
+
+        {submission && isPermanentWork && (
           <div className="rounded-xl border border-teal-100 bg-teal-50 p-3 text-sm text-teal-950">
             {submission.claimedAmount !== undefined && (
               <p>ইউজারের দাবি করা উইথড্র: <strong>৳{submission.claimedAmount.toLocaleString("bn-BD", { maximumFractionDigits: 2 })}</strong></p>

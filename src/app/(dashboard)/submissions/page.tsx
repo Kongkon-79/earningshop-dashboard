@@ -7,8 +7,8 @@ export default async function SubmissionsPage({ searchParams }: { searchParams?:
   await requireDashboardPermission("submissions.manage");
   const status = searchParams?.status;
   const filter = status === "approved" || status === "rejected" || status === "all" ? status : "pending";
-  const rawKind = searchParams?.kind;
-  const kind = rawKind === "task" || rawKind === "work" ? rawKind : "all";
+  // Client: জমা যাচাই is for টাস্ক only; কাজ withdraws are reviewed on the উইথড্র page.
+  const kind = "task" as const;
   const rawPage = searchParams?.page;
   const page = typeof rawPage === "string" && /^\d{1,6}$/.test(rawPage) ? Math.max(1, Number(rawPage)) : 1;
 

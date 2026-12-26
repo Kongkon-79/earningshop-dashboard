@@ -9,6 +9,54 @@ import { cn } from "@/lib/utils";
 import { getAdminWithdrawals, getWithdrawerNames, readWithdrawalFilter, withdrawalsPerPage, type Withdrawal, type WithdrawalFilter } from "./withdraw-data";
 import WithdrawReview from "./withdraw-review";
 import UserWalletDialog from "../../users/_components/user-wallet-dialog";
+import SubmissionReview from "../../submissions/_components/submission-review";
+import { getSubmissions, type AdminSubmission } from "../../submissions/_components/submission-data";
+
+const payoutLabels: Record<string, string> = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" };
+
+/** Client: কাজ withdraw screenshots wait here with the other pending withdrawals. */
+function WorkWithdrawals({ items, isSuperadmin }: { items: AdminSubmission[]; isSuperadmin: boolean }) {
+  if (!items.length) return null;
+  return (
+    <section aria-labelledby="work-withdraw-title" className="space-y-2">
+      <h2 id="work-withdraw-title" className="text-base font-bold text-slate-900">
+        কাজ থেকে উইথড্র · পেন্ডিং ({localeNumber.format(items.length)})
+      </h2>
+      <p className="text-sm text-slate-600">স্ক্রিনশট দেখে টাকার পরিমাণ দিয়ে অনুমোদন করুন। টাকা সরাসরি ইউজারের নম্বরে পাঠাবেন, সার্ভিস চার্জ নেই।</p>
+      <ul className="min-w-0 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-emerald-200 bg-white">
+        {items.map((submission) => {
+          const date = submission.createdAt ? Date.parse(submission.createdAt) : NaN;
+          return (
+            <li key={submission.id} className="flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-slate-900">{submission.taskTitle}</span>
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">পেন্ডিং</span>
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">কাজ · চার্জ নেই</span>
+                </div>
+                <p className="flex flex-wrap gap-x-1.5 text-sm text-slate-600">
+                  <span className="font-medium text-slate-800">{submission.userName ?? submission.userId}</span>
+                  {submission.payoutNumber && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{payoutLabels[submission.payoutMethod ?? ""] ?? submission.payoutMethod}</span>
+                      <span aria-hidden="true">·</span>
+                      <bdi dir="ltr" className="select-all tabular-nums">{submission.payoutNumber}</bdi>
+                    </>
+                  )}
+                </p>
+                {Number.isFinite(date) && <time dateTime={submission.createdAt} className="block text-sm text-slate-500">{dateFormat.format(date)}</time>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                <SubmissionReview submission={submission} isSuperadmin={isSuperadmin} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export type WithdrawSearchParams = { status?: string | string[]; page?: string | string[] };
 
@@ -51,7 +99,7 @@ function WithdrawalRow({ withdrawal, requester }: { withdrawal: Withdrawal; requ
             <span>ইউজার আইডি <bdi className="select-all text-slate-700">{userId}</bdi></span>
           )}
           <span aria-hidden="true">·</span>
-          <span>{paymentLabels[paymentMethod]}{withdrawal.source === "token" ? " · টোকেন উইথড্র" : ""}</span>
+          <span>{paymentLabels[paymentMethod]}{withdrawal.source === "token" ? " · টোকেন উইথড্র" : withdrawal.source === "work" ? " · কাজ থেকে (চার্জ নেই)" : ""}</span>
           <span aria-hidden="true">·</span>
           <bdi dir="ltr" className="select-all tabular-nums">{phoneNumber}</bdi>
         </p>
@@ -138,6 +186,8 @@ export default async function WithdrawContainer({ searchParams }: { searchParams
   const lastPage = result.ok ? Math.max(1, Math.ceil(result.meta.total / result.meta.limit)) : 1;
   if (result.ok && page > lastPage) redirect(withdrawHref(filter, lastPage));
   const names = result.ok ? await getWithdrawerNames(accessToken, result.data) : undefined;
+  const showWork = filter === "pending" || filter === "all";
+  const work = showWork ? await getSubmissions(accessToken, "pending", 1, "work") : null;
 
   return (
     <section aria-label="উইথড্র রিকোয়েস্ট পরিচালনা" className="mx-auto w-full max-w-[69rem] space-y-4 pt-[var(--dashboard-gutter)] sm:space-y-5">
@@ -155,6 +205,8 @@ export default async function WithdrawContainer({ searchParams }: { searchParams
           </Link>
         ))}
       </nav>
+
+      {work?.ok && <WorkWithdrawals items={work.items} isSuperadmin={role === "superadmin"} />}
 
       {result.ok && result.data.length ? (
         <ul className="min-w-0 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">

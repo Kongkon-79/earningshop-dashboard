@@ -85,6 +85,7 @@ export async function reviewSubmission(
   }
 
   revalidatePath("/submissions");
+  revalidatePath("/withdraw");
   revalidatePath("/works");
   revalidatePath("/permanent-works");
   revalidatePath("/users");

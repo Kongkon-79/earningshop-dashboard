@@ -65,13 +65,20 @@ export default async function WorksContainer({ tasksPage = 1, kind = "task" }: {
                     </span>
                   </div>
                   <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-relaxed text-slate-600">
-                    <span>{formatWorkReward(work.reward)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className={cn("whitespace-nowrap", work.quantity > 0 && work.usedSlots >= work.quantity && "font-semibold text-rose-700")}>
-                      {work.quantity > 0
-                        ? `জমা ${formatCount(work.usedSlots)} / ${formatCount(work.quantity)}${work.usedSlots >= work.quantity ? " (পূর্ণ)" : ""}`
-                        : `জমা ${formatCount(work.usedSlots)} · সীমাহীন`}
-                    </span>
+                    {kind === "task" ? (
+                      <>
+                        <span>{formatWorkReward(work.reward)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className={cn("whitespace-nowrap", work.quantity > 0 && work.usedSlots >= work.quantity && "font-semibold text-rose-700")}>
+                          {work.quantity > 0
+                            ? `জমা ${formatCount(work.usedSlots)} / ${formatCount(work.quantity)}${work.usedSlots >= work.quantity ? " (পূর্ণ)" : ""}`
+                            : `জমা ${formatCount(work.usedSlots)} · সীমাহীন`}
+                        </span>
+                      </>
+                    ) : (
+                      // Permanent কাজ has no reward or limit: just how many withdraw proofs came in.
+                      <span className="whitespace-nowrap">জমা {formatCount(work.usedSlots)}</span>
+                    )}
                     {kind === "task" && formatWorkDate(work.deadlineAt) && (
                       <>
                         <span aria-hidden="true">·</span>

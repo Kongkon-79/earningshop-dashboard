@@ -3,6 +3,7 @@
 import { ImagePlus, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
+import { formatProductPrice } from "@/lib/product-catalog";
 import { toast } from "sonner";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
@@ -20,7 +21,49 @@ const dangerClass = `${buttonClass} border border-red-200 bg-white text-red-700 
 const dialogClass = "max-h-[calc(100dvh_-_1.5rem)] w-[calc(100%_-_1.5rem)] max-w-xl overflow-y-auto rounded-2xl bg-[#faf9f5] p-4 sm:p-6 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center";
 const fieldClass = "mt-1.5 block min-h-11 w-full rounded-xl border border-slate-200 bg-white/75 px-3 py-2 text-base font-normal text-slate-900 shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700";
 
-export function ProductEditor({ product }: { product?: ManagedProduct }) {
+type ProfitInputs = { sale: string; purchase: string; reward: string; resell: string };
+
+const toNumber = (value: string) => {
+  const number = Number(value);
+  return value.trim() !== "" && Number.isFinite(number) ? number : null;
+};
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/** Live per-piece breakdown, same formula as the backend (product-profit.ts). */
+function ProfitPreview({ inputs, rewardRate }: { inputs: ProfitInputs; rewardRate: number }) {
+  const sale = toNumber(inputs.sale);
+  const purchase = toNumber(inputs.purchase);
+  const fixedToken = toNumber(inputs.reward) ?? 0;
+  const token = fixedToken > 0 ? round2(fixedToken) : sale === null ? 0 : round2((sale * rewardRate) / 100);
+  const resell = Math.max(0, toNumber(inputs.resell) ?? 0);
+
+  if (sale === null || purchase === null) {
+    return (
+      <p className="rounded-xl border border-dashed border-slate-300 bg-white/60 px-3 py-2 text-sm text-slate-600">
+        ক্রয় মূল্য আর বিক্রয়মূল্য দিলে এখানে লাভ ও নিট লাভ দেখাবে।
+      </p>
+    );
+  }
+
+  const profit = round2(sale - purchase);
+  const net = round2(profit - token - resell);
+  const row = "flex items-center justify-between gap-3";
+  return (
+    <div aria-live="polite" className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700">
+      <p className="mb-1.5 font-semibold text-slate-900">লাভের হিসাব (প্রতি পিস)</p>
+      <p className={row}><span>বিক্রয়মূল্য − ক্রয় মূল্য</span><span>{formatProductPrice(sale)} − {formatProductPrice(purchase)}</span></p>
+      <p className={`${row} font-semibold`}><span>লাভ</span><span className={profit < 0 ? "text-red-700" : "text-slate-900"}>{formatProductPrice(profit)}</span></p>
+      <p className={row}><span>− শপিং টোকেন{fixedToken > 0 ? "" : ` (সেটিংসের ${rewardRate.toLocaleString("bn-BD")}%)`}</span><span>{formatProductPrice(token)}</span></p>
+      <p className={row}><span>− রিসেলিং কমিশন</span><span>{formatProductPrice(resell)}</span></p>
+      <p className={`${row} mt-1.5 border-t border-slate-200 pt-1.5 font-bold`}>
+        <span>নিট লাভ</span>
+        <span className={net < 0 ? "text-red-700" : "text-emerald-800"}>{formatProductPrice(net)}</span>
+      </p>
+    </div>
+  );
+}
+
+export function ProductEditor({ product, rewardRate = 0 }: { product?: ManagedProduct; rewardRate?: number }) {
   const router = useRouter();
   const imageHintId = useId();
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -41,11 +84,13 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     category: details?.category || "Baby Products",
     originalPrice: details?.originalPrice ?? "",
     discountPrice: details?.discountPrice ?? "",
+    purchasePrice: details?.purchasePrice ?? "",
     rewardTokens: details?.rewardTokens ?? 0,
     productCode: details?.productCode ?? "",
     resellCommission: details?.resellCommission ?? 0,
     status,
   };
+  const [profitInputs, setProfitInputs] = useState<ProfitInputs>({ sale: "", purchase: "", reward: "0", resell: "0" });
   const title = product ? "প্রোডাক্ট সম্পাদনা" : "নতুন প্রোডাক্ট";
   const hasNewImages = selectedImages.length > 0;
   const imageNames = selectedImages.map((image) => image.name).join(", ");
@@ -56,6 +101,26 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
     setPreviewUrls(urls);
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [open, selectedImages]);
+
+  useEffect(() => {
+    if (!open) return;
+    setProfitInputs({
+      sale: String(details?.discountPrice ?? ""),
+      purchase: String(details?.purchasePrice ?? ""),
+      reward: String(details?.rewardTokens ?? 0),
+      resell: String(details?.resellCommission ?? 0),
+    });
+  }, [open, details]);
+
+  function trackProfit(form: HTMLFormElement) {
+    const value = (name: string) => String(new FormData(form).get(name) ?? "");
+    setProfitInputs({
+      sale: value("discountPrice"),
+      purchase: value("purchasePrice"),
+      reward: value("rewardTokens"),
+      resell: value("resellCommission"),
+    });
+  }
 
   async function readDetails(id: string) {
     const request = ++detailRequest.current;
@@ -157,7 +222,7 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
             {detailError && <button type="button" className={secondaryClass} onClick={() => void readDetails(product.id)}>আবার চেষ্টা করুন</button>}
           </div>
         ) : (
-        <form onSubmit={submit} aria-busy={pending} className="min-w-0">
+        <form onSubmit={submit} onInput={(event) => trackProfit(event.currentTarget)} aria-busy={pending} className="min-w-0">
           <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
             <label className="block text-sm font-semibold text-slate-800">
               প্রোডাক্টের নাম
@@ -176,6 +241,13 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
                 বিক্রয়মূল্য (৳)
                 <input name="discountPrice" type="number" min={0} step="any" inputMode="decimal" placeholder="যেমন, ৩০০" defaultValue={defaults.discountPrice} required className={fieldClass} />
               </label>
+              <label className="block min-w-0 text-sm font-semibold text-slate-800 sm:col-span-2">
+                ক্রয় মূল্য (৳)
+                <input name="purchasePrice" type="number" min={0} step="any" inputMode="decimal" placeholder="যেমন, ২৮০" defaultValue={defaults.purchasePrice} className={fieldClass} />
+                <span className="mt-1 block text-xs font-normal text-slate-600">
+                  শুধু অ্যাডমিন দেখবে। ওয়েবসাইটে বা কাস্টমারের কাছে কখনো দেখাবে না।
+                </span>
+              </label>
               <label className="block min-w-0 text-sm font-semibold text-slate-800">
                 প্রোডাক্ট কোড (ওয়েবসাইটে কার্ডে দেখাবে)
                 <input name="productCode" type="text" maxLength={60} placeholder="যেমন, BP-101" defaultValue={defaults.productCode} className={fieldClass} />
@@ -192,6 +264,7 @@ export function ProductEditor({ product }: { product?: ManagedProduct }) {
                 </span>
               </label>
             </div>
+            <ProfitPreview inputs={profitInputs} rewardRate={rewardRate} />
             <label className="block text-sm font-semibold text-slate-800">
               ক্যাটাগরি
               <input name="category" placeholder="যেমন, Baby Products" defaultValue={defaults.category} required maxLength={120} className={fieldClass} />

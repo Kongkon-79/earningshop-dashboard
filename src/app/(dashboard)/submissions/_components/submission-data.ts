@@ -29,10 +29,12 @@ const submissionRecord = z.object({
   approvedAmount: z.number().nonnegative().nullish(),
   imageUrl: z.string().nullish(),
   walletAddress: z.string().nullish(),
+  paymentMethod: z.string().nullish(),
+  phoneNumber: z.string().nullish(),
   note: z.string().nullish(),
   createdAt: z.string().nullish(),
   reviewedAt: z.string().nullish(),
-}).transform(({ _id, taskTitle, kind, taskId, userId, status, reward, claimedAmount, approvedAmount, imageUrl, walletAddress, note, createdAt, reviewedAt }) => ({
+}).transform(({ _id, taskTitle, kind, taskId, userId, status, reward, claimedAmount, approvedAmount, imageUrl, walletAddress, paymentMethod, phoneNumber, note, createdAt, reviewedAt }) => ({
   id: _id,
   taskTitle: taskTitle?.trim() || (typeof taskId === "object" ? taskId?.title?.trim() : undefined) || "কাজের জমা",
   kind: kind ?? (typeof taskId === "object" ? taskId?.kind ?? undefined : undefined) ?? "task",
@@ -45,6 +47,9 @@ const submissionRecord = z.object({
   imageUrl: webUrl.safeParse(imageUrl).data,
   /** Member's profile link (stored in walletAddress). */
   profileLink: walletAddress?.trim() || undefined,
+  /** Permanent কাজ: where the member wants the money. */
+  payoutMethod: paymentMethod?.trim() || undefined,
+  payoutNumber: phoneNumber?.trim() || undefined,
   note: note?.trim() || undefined,
   createdAt: createdAt ?? undefined,
   reviewedAt: reviewedAt ?? undefined,

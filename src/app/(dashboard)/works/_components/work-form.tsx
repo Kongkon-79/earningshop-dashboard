@@ -32,6 +32,9 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
   const detailRequest = useRef(0);
   const saving = useRef(false);
   const status = details?.status ?? "active";
+  // Permanent কাজ: the member sees only name + picture and the card opens the link,
+  // so reward/quantity/description/instructions are not asked (kept as they were).
+  const isPermanent = kind === "work";
 
   async function readDetails(id: string) {
     const request = ++detailRequest.current;
@@ -53,6 +56,10 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
     if (saving.current || (work && !details)) return;
 
     const fields = new FormData(event.currentTarget);
+    if (isPermanent && !String(fields.get("url") ?? "").trim()) {
+      setError("কাজের লিংক দিন। কাস্টমার কাজে ক্লিক করলে এই লিংকে যাবে।");
+      return;
+    }
     const file = fields.get("imageFile");
     if (typeof file !== "string" && !file?.size) fields.delete("imageFile");
     if (details) {
@@ -128,15 +135,22 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
             <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
               <fieldset disabled={pending} className="grid min-w-0 gap-3.5 sm:gap-4">
                 {!work && <input type="hidden" name="kind" value={kind} />}
-                {kind === "work" && (
-                  <p className="rounded-xl bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900">
-                    এই কাজের কোনো শেষ তারিখ নেই, সবসময় চালু থাকবে। বন্ধ করতে চাইলে স্ট্যাটাস নিষ্ক্রিয় করুন বা আর্কাইভ করুন।
-                  </p>
+                {isPermanent && (
+                  <>
+                    <p className="rounded-xl bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900">
+                      এই কাজ সবসময় চালু থাকবে, কোনো শেষ তারিখ বা পরিমাণ নেই। সদস্যরা কাজের নাম আর ছবি দেখবে, &ldquo;বিস্তারিত দেখুন&rdquo;-এ কাজের লিংক আর গাইড ভিডিও পাবে। বন্ধ করতে চাইলে স্ট্যাটাস নিষ্ক্রিয় করুন বা আর্কাইভ করুন।
+                    </p>
+                    <input type="hidden" name="description" value={details?.description ?? ""} />
+                    <input type="hidden" name="instructions" value={details?.instructions ?? ""} />
+                    <input type="hidden" name="reward" value={String(details?.reward ?? 0)} />
+                    <input type="hidden" name="quantity" value={details?.quantity ? String(details.quantity) : ""} />
+                  </>
                 )}
                 <label className="block text-sm font-semibold text-slate-800">
                   {kind === "work" ? "কাজের নাম" : "টাস্কের নাম"}
                   <input name="title" placeholder="যেমন, প্রোডাক্ট রিভিউ" defaultValue={details?.title} required className={fieldClass} />
                 </label>
+                {!isPermanent && <>
                 <label className="block text-sm font-semibold text-slate-800">
                   সংক্ষিপ্ত বর্ণনা
                   <textarea name="description" placeholder="কাজের সংক্ষিপ্ত বিবরণ লিখুন" defaultValue={details?.description} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
@@ -146,19 +160,20 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
                   <textarea name="instructions" placeholder="ইউজারকে কী করতে হবে লিখুন" defaultValue={details?.instructions} rows={3} className={`${fieldClass} min-h-20 resize-y`} />
                 </label>
                 <label className="block text-sm font-semibold text-slate-800">
-                  {kind === "work" ? "আনুমানিক রিওয়ার্ড (৳) (ঐচ্ছিক)" : "রিওয়ার্ড (৳)"}
+                  রিওয়ার্ড (৳)
                   <input
                     name="reward"
                     type="number"
                     min="0"
                     step="any"
                     inputMode="decimal"
-                    placeholder={kind === "work" ? "০ (ইউজার উইথড্র পরিমাণ জমা দিবে)" : "যেমন, ২০"}
-                    defaultValue={details?.reward ?? (kind === "work" ? 0 : undefined)}
-                    required={kind !== "work"}
+                    placeholder="যেমন, ২০"
+                    defaultValue={details?.reward}
+                    required
                     className={fieldClass}
                   />
                 </label>
+                </>}
                 {kind === "task" && (
                   <label className="block text-sm font-semibold text-slate-800">
                     শেষ তারিখ
@@ -166,23 +181,25 @@ export function WorkEditor({ work, kind = "task" }: { work?: ManagedWork; kind?:
                     <span className="mt-1 block text-xs font-normal text-slate-600">বাংলাদেশ সময় রাত ১১:৫৯ পর্যন্ত</span>
                   </label>
                 )}
-                <label className="block text-sm font-semibold text-slate-800">
+                {!isPermanent && <label className="block text-sm font-semibold text-slate-800">
                   কাজের পরিমাণ (কতজন করতে পারবে)
                   <input name="quantity" type="number" min="0" step="1" inputMode="numeric" placeholder="যেমন, ১০০ (খালি রাখলে সীমাহীন)" defaultValue={details?.quantity || ""} className={fieldClass} />
                   <span className="mt-1 block text-xs font-normal text-slate-600">
                     যেমন ১০০ দিলে ১০০ জন জমা দেওয়ার সাথে সাথে কাজটি বন্ধ হয়ে যাবে, শেষ তারিখের আগে হলেও। ১০১ নম্বর জমা নেওয়া হবে না। কোনো জমা বাতিল করলে সেই জায়গা আবার খালি হবে।
                   </span>
-                </label>
+                </label>}
                 <label className="block text-sm font-semibold text-slate-800">
-                  কাজের লিংক (ঐচ্ছিক)
-                  <input name="url" type="url" dir="ltr" placeholder="https://example.com/task" defaultValue={details?.url} className={fieldClass} />
+                  {isPermanent ? <>কাজের লিংক <span className="text-red-700">*</span></> : "কাজের লিংক (ঐচ্ছিক)"}
+                  <input name="url" type="url" dir="ltr" placeholder="https://example.com/task" defaultValue={details?.url} required={isPermanent} className={fieldClass} />
+                  {isPermanent && <span className="mt-1 block text-xs font-normal text-slate-600">সদস্য &ldquo;বিস্তারিত দেখুন&rdquo;-এ এই লিংক পাবে।</span>}
                 </label>
                 <label className="block text-sm font-semibold text-slate-800">
                   গাইড ভিডিওর লিংক (ঐচ্ছিক)
                   <input name="videoUrl" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=..." defaultValue={details?.videoUrl} className={fieldClass} />
+                  {isPermanent && <span className="mt-1 block text-xs font-normal text-slate-600">সদস্য &ldquo;বিস্তারিত দেখুন&rdquo;-এ কাজের লিংকের সাথে এই ভিডিও দেখবে।</span>}
                 </label>
                 <label className="block text-sm font-semibold text-slate-800">
-                  ছবির ফাইল (ঐচ্ছিক)
+                  {isPermanent ? "কাজের ছবি" : "ছবির ফাইল (ঐচ্ছিক)"}
                   <input name="imageFile" type="file" accept="image/*" className={fieldClass} />
                   <span className="mt-1 block text-xs font-normal text-slate-600">{productImageHint} ফাইল বাছলে সেটিই ব্যবহার হবে।</span>
                 </label>

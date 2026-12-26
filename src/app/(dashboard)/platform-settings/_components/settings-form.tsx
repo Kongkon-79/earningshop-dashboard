@@ -12,6 +12,7 @@ export type PlatformSettings = {
   tokenWithdrawChargeRate: number;
   purchaseRewardRate: number;
   minWithdrawal: number;
+  tokenMinWithdrawal: number;
   noticeTitle: string;
   noticeText: string;
   noticeActive: boolean;
@@ -74,6 +75,12 @@ export default function SettingsForm({ settings, isSuperadmin }: { settings: Pla
           <label className="text-sm font-semibold">
             সর্বনিম্ন উইথড্র (৳)
             <input name="minWithdrawal" type="number" min={0} step="0.01" defaultValue={settings.minWithdrawal} className={field} />
+            <span className="mt-1 block text-xs font-normal text-slate-600">ইনকাম ব্যালেন্স থেকে উইথড্রর জন্য।</span>
+          </label>
+          <label className="text-sm font-semibold">
+            টোকেন উইথড্রর সর্বনিম্ন (৳)
+            <input name="tokenMinWithdrawal" type="number" min={0} step="0.01" required defaultValue={settings.tokenMinWithdrawal} className={field} />
+            <span className="mt-1 block text-xs font-normal text-slate-600">টোকেন ব্যালেন্স থেকে উইথড্রর জন্য (১ টোকেন = ৳১)। এর কম টোকেন অর্ডারে ব্যবহার করা যাবে।</span>
           </label>
       </section>
 

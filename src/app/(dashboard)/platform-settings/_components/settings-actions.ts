@@ -12,6 +12,7 @@ const settingsInput = z.object({
   tokenWithdrawChargeRate: percent.optional(),
   purchaseRewardRate: percent.optional(),
   minWithdrawal: z.coerce.number().min(0),
+  tokenMinWithdrawal: z.coerce.number().min(0),
   noticeTitle: z.string().trim().max(150),
   noticeText: z.string().trim().max(2000),
   noticeActive: z.enum(["on"]).optional().transform(Boolean),

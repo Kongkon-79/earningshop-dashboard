@@ -23,7 +23,7 @@ export default async function ProductsContainer({ page }: { page: number }) {
   return (
     <section aria-label="প্রোডাক্ট ক্যাটালগ ব্যবস্থাপনা" className="space-y-4 pt-[var(--dashboard-gutter)]">
       <div className="flex justify-end">
-        <ProductEditor />
+        <ProductEditor rewardRate={result?.purchaseRewardRate ?? 0} />
       </div>
 
       {result?.products.length ? (
@@ -52,6 +52,18 @@ export default async function ProductsContainer({ page }: { page: number }) {
                       )}
                       {product.category && <> · {product.category}</>}
                     </p>
+                    {product.profit && product.profit.netProfit !== null && product.profit.profit !== null ? (
+                      <p className="mt-1 text-xs font-medium text-slate-700">
+                        ক্রয়: {formatProductPrice(product.profit.purchasePrice ?? 0)}
+                        {" · "}লাভ: {formatProductPrice(product.profit.profit)}
+                        {" · "}
+                        <span className={product.profit.netProfit < 0 ? "font-semibold text-red-700" : "font-semibold text-emerald-800"}>
+                          নিট লাভ: {formatProductPrice(product.profit.netProfit)}
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs font-medium text-amber-800">ক্রয় মূল্য যোগ করা হয়নি</p>
+                    )}
                     {product.rewardTokens > 0 && (
                       <p className="mt-1 text-xs font-medium text-emerald-800">
                         শপিং টোকেন: +{formatProductPrice(product.rewardTokens)} (শুধু স্থায়ী সদস্য)
@@ -60,7 +72,7 @@ export default async function ProductsContainer({ page }: { page: number }) {
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 gap-2">
-                  <ProductEditor product={product} />
+                  <ProductEditor product={product} rewardRate={result?.purchaseRewardRate ?? 0} />
                   <ProductDelete product={product} />
                 </div>
               </li>

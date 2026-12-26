@@ -17,7 +17,7 @@ const messages: Record<number, string> = {
   404: "ব্যানারটি পাওয়া যায়নি।",
 };
 
-/** Copies heading/description/image from the form; image is optional on edit. */
+/** Copies heading/description/placement/image from the form; image is optional on edit. */
 function bannerBody(form: FormData, requireImage: boolean): FormData | string {
   const body = new FormData();
   for (const field of ["heading", "description"] as const) {
@@ -26,6 +26,11 @@ function bannerBody(form: FormData, requireImage: boolean): FormData | string {
       if (value.length > (field === "heading" ? 150 : 500)) return "লেখা খুব বড় হয়ে গেছে।";
       body.append(field, value.trim());
     }
+  }
+  const placement = form.get("placement");
+  if (placement !== null) {
+    if (placement !== "home" && placement !== "dashboard" && placement !== "both") return "কোথায় দেখাবে বেছে নিন।";
+    body.append("placement", placement);
   }
   const image = form.get("image");
   const hasImage = image instanceof File && image.size > 0;

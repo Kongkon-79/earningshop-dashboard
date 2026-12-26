@@ -15,7 +15,7 @@ const withdrawalRecord = z.object({
   netAmount: z.number().nonnegative().nullish(),
   paymentMethod: z.enum(["hand_cash", "bkash", "nagad", "rocket", "mobile_recharge"]),
   phoneNumber: z.string(),
-  source: z.enum(["main", "token"]).nullish(),
+  source: z.enum(["main", "token", "work"]).nullish(),
   status: withdrawalStatus,
   paymentReference: z.string().nullish(),
   note: z.string().nullish(),

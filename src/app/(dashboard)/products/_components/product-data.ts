@@ -3,6 +3,18 @@ import { backendApiUrl } from "@/lib/backend-url";
 
 export const productsPerPage = 12;
 
+const profitRecord = z.object({
+  purchasePrice: z.number().nullable(),
+  salePrice: z.number().nullable(),
+  profit: z.number().nullable(),
+  tokenValue: z.number(),
+  tokenFromRate: z.boolean(),
+  resellCommission: z.number(),
+  netProfit: z.number().nullable(),
+});
+
+export type ProductProfit = z.infer<typeof profitRecord>;
+
 const productRecord = z.object({
   _id: z.string(),
   name: z.string(),
@@ -11,6 +23,8 @@ const productRecord = z.object({
   price: z.number().nullish(),
   orginalPrice: z.number().nullish(),
   discountPrice: z.number().nullish(),
+  purchasePrice: z.number().nullish(),
+  profit: profitRecord.nullish(),
   rewardTokens: z.number().nullish(),
   tokenPrice: z.number().nullish(),
   productCode: z.string().nullish(),
@@ -24,6 +38,8 @@ const productRecord = z.object({
   category: product.catagory ?? "",
   originalPrice: product.orginalPrice ?? product.price ?? product.discountPrice ?? null,
   discountPrice: product.discountPrice ?? product.orginalPrice ?? product.price ?? null,
+  purchasePrice: product.purchasePrice ?? null,
+  profit: product.profit ?? null,
   rewardTokens: product.rewardTokens ?? 0,
   tokenPrice: product.tokenPrice ?? null,
   productCode: product.productCode ?? "",
@@ -37,7 +53,10 @@ export type ManagedProduct = z.infer<typeof productRecord>;
 const productList = z.object({
   success: z.literal(true),
   data: z.array(productRecord),
-  meta: z.object({ total: z.number().int().nonnegative() }),
+  meta: z.object({
+    total: z.number().int().nonnegative(),
+    purchaseRewardRate: z.number().nonnegative().optional(),
+  }),
 });
 
 export function productRequest(path: string, accessToken: string, options?: {
@@ -63,7 +82,7 @@ const productDetail = z.object({ success: z.literal(true), data: productRecord }
 
 export async function getManagedProduct(accessToken: string, id: string) {
   try {
-    const response = await productRequest(`/product/${id}`, accessToken);
+    const response = await productRequest(`/product/admin/${id}`, accessToken);
     if (!response.ok) return { ok: false as const, status: response.status };
 
     const { data } = productDetail.parse(await response.json());
@@ -77,11 +96,17 @@ export async function getManagedProduct(accessToken: string, id: string) {
 export async function getProducts(accessToken: string, page: number) {
   try {
     const query = new URLSearchParams({ page: String(page), limit: String(productsPerPage) });
-    const response = await productRequest("/product", accessToken, { query });
+    const response = await productRequest("/product/admin/list", accessToken, { query });
     if (!response.ok) return null;
 
     const parsed = productList.safeParse(await response.json());
-    return parsed.success ? { products: parsed.data.data, total: parsed.data.meta.total } : null;
+    return parsed.success
+      ? {
+        products: parsed.data.data,
+        total: parsed.data.meta.total,
+        purchaseRewardRate: parsed.data.meta.purchaseRewardRate ?? 0,
+      }
+      : null;
   } catch {
     return null;
   }

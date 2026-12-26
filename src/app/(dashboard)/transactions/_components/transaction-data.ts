@@ -14,7 +14,7 @@ const transaction = z.object({
   _id: z.string().min(1),
   userId: z.string().min(1),
   type: z.enum(ledgerTypes),
-  source: z.enum(["main", "token"]).nullish(),
+  source: z.enum(["main", "token", "work"]).nullish(),
   amount: z.number().finite(),
   createdAt: z.string().nullish(),
   level: z.number().int().nullish(),

@@ -11,6 +11,7 @@ const bannerResponse = z.object({
     image: z.string().nullish(),
     heading: z.string().nullish(),
     description: z.string().nullish(),
+    placement: z.enum(["dashboard", "home", "both"]).nullish(),
   })),
 });
 
@@ -32,6 +33,8 @@ const settingsResponse = z.object({
     tokenWithdrawChargeRate: z.number().default(7),
     purchaseRewardRate: z.number(),
     minWithdrawal: z.number(),
+    // Backend before this field existed: show its default.
+    tokenMinWithdrawal: z.number().default(50),
     noticeTitle: z.string(),
     noticeText: z.string(),
     noticeActive: z.boolean(),
