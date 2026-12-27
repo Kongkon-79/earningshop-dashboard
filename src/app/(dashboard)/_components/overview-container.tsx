@@ -32,19 +32,26 @@ function OverviewPanel({ id, title, href, linkLabel, children }: {
   );
 }
 
+function addCounts(main: number | null, work: number | null) {
+  if (main === null && work === null) return null;
+  return (main ?? 0) + (work ?? 0);
+}
+
+const payoutLabels: Record<string, string> = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" };
+
 export default async function OverviewContainer() {
   const { accessToken } = await getDashboardUser();
   const [overview, withdrawals] = await Promise.all([
     getAdminOverview(accessToken),
     getAdminWithdrawals(accessToken, 1, "pending", 4),
   ]);
-  const { totalUsers, pendingCount, pendingSubmissions, pendingOrders, pendingPackagePurchases } = overview;
+  const { totalUsers, pendingCount, pendingSubmissions, pendingOrders, pendingPackagePurchases, pendingWorkWithdrawals, pendingWorkWithdrawalCount } = overview;
   const pendingWithdrawals = withdrawals.ok ? withdrawals.data : null;
   const names = pendingWithdrawals ? await getWithdrawerNames(accessToken, pendingWithdrawals) : null;
   const metrics = [
     { label: "মোট ইউজার", value: totalUsers, icon: UsersRound, highlight: true },
     { label: "পেন্ডিং জমা", value: pendingCount, icon: ClipboardCheck },
-    { label: "পেন্ডিং উইথড্র", value: overview.pendingWithdrawals ?? (withdrawals.ok ? withdrawals.meta.total : null), icon: Banknote },
+    { label: "পেন্ডিং উইথড্র", value: addCounts(overview.pendingWithdrawals ?? (withdrawals.ok ? withdrawals.meta.total : null), pendingWorkWithdrawalCount), icon: Banknote },
     { label: "নতুন অর্ডার", value: pendingOrders, icon: Inbox },
   ];
 
@@ -80,7 +87,7 @@ export default async function OverviewContainer() {
       <div className="grid gap-4 [@container(min-width:43rem)]:grid-cols-2">
         <OverviewPanel
           id="pending-submissions-title"
-          title="পেন্ডিং কাজের জমা"
+          title="পেন্ডিং টাস্ক জমা"
           href="/submissions"
           linkLabel="জমা যাচাই পেজ দেখুন"
         >
@@ -113,9 +120,23 @@ export default async function OverviewContainer() {
           href="/withdraw?status=pending"
           linkLabel="উইথড্র পেজ দেখুন"
         >
-          {pendingWithdrawals?.length ? (
+          {pendingWorkWithdrawals?.length || pendingWithdrawals?.length ? (
             <ul className="mt-2 divide-y divide-slate-100">
-              {pendingWithdrawals.map(({ _id, userId, phoneNumber, amount }) => (
+              {pendingWorkWithdrawals?.map((submission) => (
+                <li key={submission._id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
+                  <div className="min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">
+                    <p className="font-semibold leading-snug text-slate-900">{submission.userId?.fullName || "কাজ থেকে উইথড্র"}</p>
+                    <p className="mt-0.5 text-sm text-slate-600">
+                      কাজ: {submission.taskTitle}
+                      {submission.phoneNumber && <> · {payoutLabels[submission.paymentMethod ?? ""] ?? ""} <bdi dir="ltr">{submission.phoneNumber}</bdi></>}
+                    </p>
+                  </div>
+                  <span className="ml-auto min-w-0 text-right text-sm font-semibold tabular-nums text-emerald-800 [overflow-wrap:anywhere]">
+                    {submission.reward ? `৳ ${numberFormat.format(submission.reward)}` : "পরিমাণ অনুমোদনে"}
+                  </span>
+                </li>
+              ))}
+              {pendingWithdrawals?.map(({ _id, userId, phoneNumber, amount }) => (
                 <li key={_id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
                   <div className="min-w-0 flex-1 basis-36 [overflow-wrap:anywhere]">
                     <p className="font-semibold leading-snug text-slate-900">{names?.get(userId) ?? "উইথড্র রিকোয়েস্ট"}</p>
@@ -129,7 +150,7 @@ export default async function OverviewContainer() {
             </ul>
           ) : (
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              {withdrawals.ok ? "পেন্ডিং উইথড্র নেই।" : withdrawals.status === 403
+              {withdrawals.ok || pendingWorkWithdrawals ? "পেন্ডিং উইথড্র নেই।" : withdrawals.status === 403
                 ? "রিকোয়েস্ট দেখতে withdrawals.manage অনুমতি প্রয়োজন।" : "উইথড্র রিকোয়েস্টের তথ্য পাওয়া যায়নি।"}
             </p>
           )}

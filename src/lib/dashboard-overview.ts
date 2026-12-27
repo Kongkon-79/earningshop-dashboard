@@ -12,6 +12,8 @@ const pendingSubmissionsResponse = countResponse.extend({
     _id: z.string(),
     taskTitle: z.string().min(1),
     reward: z.number().nullish(),
+    phoneNumber: z.string().nullish(),
+    paymentMethod: z.string().nullish(),
     userId: z.object({ fullName: z.string().nullish() }).nullish(),
   })),
 });
@@ -38,14 +40,20 @@ async function readOverviewData<T>(
 }
 
 export async function getAdminOverview(accessToken: string) {
-  const [totals, submissions] = await Promise.all([
-    getOverviewTotals(accessToken),
+  const pendingOf = (kind: "task" | "work") =>
     readOverviewData(pendingSubmissionsResponse, "/task/submissions", accessToken, {
       status: "pending",
+      kind,
       sortBy: "createdAt",
       sortOrder: "desc",
       limit: "4",
-    }),
+    });
+  // Tasks are reviewed on the submissions page; permanent-work submissions are
+  // withdraw requests and belong with the pending withdrawals.
+  const [totals, submissions, workWithdrawals] = await Promise.all([
+    getOverviewTotals(accessToken),
+    pendingOf("task"),
+    pendingOf("work"),
   ]);
 
   const [users, orders] = totals.ok ? [null, null] : await Promise.all([
@@ -55,8 +63,10 @@ export async function getAdminOverview(accessToken: string) {
   const overview = totals.ok ? totals.data : null;
   return {
     totalUsers: overview?.totalUsers ?? users?.meta.total ?? null,
-    pendingCount: overview?.pendingSubmissions ?? submissions?.meta.total ?? null,
+    pendingCount: submissions?.meta.total ?? overview?.pendingSubmissions ?? null,
     pendingSubmissions: submissions?.data ?? null,
+    pendingWorkWithdrawals: workWithdrawals?.data ?? null,
+    pendingWorkWithdrawalCount: workWithdrawals?.meta.total ?? null,
     pendingOrders: overview?.pendingOrders ?? orders?.meta.total ?? null,
     pendingWithdrawals: overview?.pendingWithdrawals ?? null,
     pendingPackagePurchases: overview?.pendingPackagePurchases ?? null,
