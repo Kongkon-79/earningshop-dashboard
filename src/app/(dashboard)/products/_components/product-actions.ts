@@ -25,6 +25,9 @@ const productForm = z.strictObject({
   resellCommission: z.string().trim().transform((value) => value === "" ? 0 : Number(value)).pipe(
     z.number().nonnegative("রিসেলিং কমিশন শূন্য বা তার বেশি হতে হবে।"),
   ).optional(),
+  resellCommissionPercent: z.string().trim().transform((value) => value === "" ? 0 : Number(value)).pipe(
+    z.number().min(0, "কমিশন % শূন্য বা তার বেশি হতে হবে।").max(100, "কমিশন % ১০০-এর বেশি হতে পারবে না।"),
+  ).optional(),
   category: z.string().trim().min(1, "ক্যাটাগরি দিন।").max(120, "ক্যাটাগরি ১২০ অক্ষরের মধ্যে রাখুন।"),
   status: z.string().trim().min(1, "স্ট্যাটাস নির্বাচন করুন।"),
 });
@@ -69,11 +72,12 @@ export async function saveProduct(id: string | null, formData: FormData): Promis
   if (imageError) return { success: false, message: imageError };
   const hasImages = images.length > 0;
 
-  const { name, description, category, originalPrice, discountPrice, purchasePrice, rewardTokens, tokenPrice, status, productCode, resellCommission } = input.data;
+  const { name, description, category, originalPrice, discountPrice, purchasePrice, rewardTokens, tokenPrice, status, productCode, resellCommission, resellCommissionPercent } = input.data;
   const fields = {
     name,
     ...(productCode !== undefined ? { productCode: productCode.toUpperCase() } : {}),
     ...(resellCommission !== undefined ? { resellCommission } : {}),
+    ...(resellCommissionPercent !== undefined ? { resellCommissionPercent } : {}),
     discription: description,
     catagory: category,
     orginalPrice: originalPrice,
