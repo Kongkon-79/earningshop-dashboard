@@ -74,7 +74,7 @@ async function readProfilePicture(request: Request, contentType: string) {
 export async function PUT(request: Request) {
   const session = await getServerSession(createAuthOptions());
   if (!session?.user?.accessToken) return failure(loginMessage, 401);
-  if (session.user.role !== "admin") return failure("এই অ্যাকাউন্টের প্রোফাইল বদলানোর অনুমতি পাওয়া যায়নি।", 403);
+  if (!["admin", "superadmin"].includes(session.user.role)) return failure("এই অ্যাকাউন্টের প্রোফাইল বদলানোর অনুমতি পাওয়া যায়নি।", 403);
 
   const contentType = request.headers.get("content-type") ?? "";
   const requestType = contentType.split(";")[0].trim().toLowerCase();

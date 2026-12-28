@@ -5,7 +5,7 @@ import ChangePasswordForm from "./_components/change-password-form";
 
 export default async function ChangePasswordPage() {
   const user = await getDashboardUser();
-  if (user.role === "superadmin") {
+  if (!["admin", "superadmin"].includes(user.role)) {
     return (
       <section className="max-w-xl space-y-2 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
         <h2 className="font-bold">পাসওয়ার্ড রিসেট</h2>

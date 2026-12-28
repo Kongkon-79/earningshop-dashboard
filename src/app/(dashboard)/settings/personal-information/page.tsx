@@ -8,7 +8,7 @@ export default async function PersonalInformationPage() {
   try {
     const profile = await getDashboardProfile();
     if (!profile) return <ProfileLoadError />;
-    return <PersonalInformationForm initialProfile={profile} readOnly={user.role !== "admin"} />;
+    return <PersonalInformationForm initialProfile={profile} readOnly={!["admin", "superadmin"].includes(user.role)} />;
   } catch (error) {
     const status = error instanceof BackendProfileError ? error.status : undefined;
     return <ProfileLoadError status={status} />;

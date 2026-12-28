@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (user.role !== "admin") {
+  if (!["admin", "superadmin"].includes(user.role)) {
     return NextResponse.json({ success: false, message: "এই অ্যাকাউন্টের জন্য পাসওয়ার্ড রিসেট করুন।" }, { status: 403 });
   }
 
