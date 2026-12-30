@@ -32,6 +32,7 @@ const settingsResponse = z.object({
     serviceChargeRate: z.number(),
     tokenWithdrawChargeRate: z.number().default(7),
     purchaseRewardRate: z.number(),
+    resellCommissionRate: z.number().default(30),
     minWithdrawal: z.number(),
     // Backend before this field existed: show its default.
     tokenMinWithdrawal: z.number().default(50),

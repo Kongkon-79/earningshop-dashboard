@@ -21,7 +21,7 @@ const dangerClass = `${buttonClass} border border-red-200 bg-white text-red-700 
 const dialogClass = "max-h-[calc(100dvh_-_1.5rem)] w-[calc(100%_-_1.5rem)] max-w-xl overflow-y-auto rounded-2xl bg-[#faf9f5] p-4 sm:p-6 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center";
 const fieldClass = "mt-1.5 block min-h-11 w-full rounded-xl border border-slate-200 bg-white/75 px-3 py-2 text-base font-normal text-slate-900 shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700";
 
-type ProfitInputs = { sale: string; purchase: string; reward: string; resell: string; resellPercent: string };
+type ProfitInputs = { sale: string; purchase: string; reward: string; resell: string };
 
 const toNumber = (value: string) => {
   const number = Number(value);
@@ -30,16 +30,13 @@ const toNumber = (value: string) => {
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 /** Live per-piece breakdown, same formula as the backend (product-profit.ts). */
-function ProfitPreview({ inputs, rewardRate }: { inputs: ProfitInputs; rewardRate: number }) {
+function ProfitPreview({ inputs, rewardRate, resellRate }: { inputs: ProfitInputs; rewardRate: number; resellRate: number }) {
   const sale = toNumber(inputs.sale);
   const purchase = toNumber(inputs.purchase);
   const fixedToken = toNumber(inputs.reward) ?? 0;
   const token = fixedToken > 0 ? round2(fixedToken) : sale === null ? 0 : round2((sale * rewardRate) / 100);
-  // A % commission (if set) wins over the fixed ৳ amount, same as the server.
-  const resellPercent = Math.max(0, toNumber(inputs.resellPercent) ?? 0);
-  const resell = resellPercent > 0 && sale !== null
-    ? Math.round(sale * resellPercent) / 100
-    : Math.max(0, toNumber(inputs.resell) ?? 0);
+  // Fixed ৳ commission if set, otherwise the settings % of the profit.
+  const fixedResell = Math.max(0, toNumber(inputs.resell) ?? 0);
 
   if (sale === null || purchase === null) {
     return (
@@ -50,6 +47,7 @@ function ProfitPreview({ inputs, rewardRate }: { inputs: ProfitInputs; rewardRat
   }
 
   const profit = round2(sale - purchase);
+  const resell = fixedResell > 0 ? round2(fixedResell) : profit > 0 ? round2((profit * resellRate) / 100) : 0;
   const net = round2(profit - token - resell);
   const row = "flex items-center justify-between gap-3";
   return (
@@ -58,7 +56,7 @@ function ProfitPreview({ inputs, rewardRate }: { inputs: ProfitInputs; rewardRat
       <p className={row}><span>বিক্রয়মূল্য − ক্রয় মূল্য</span><span>{formatProductPrice(sale)} − {formatProductPrice(purchase)}</span></p>
       <p className={`${row} font-semibold`}><span>লাভ</span><span className={profit < 0 ? "text-red-700" : "text-slate-900"}>{formatProductPrice(profit)}</span></p>
       <p className={row}><span>− শপিং টোকেন{fixedToken > 0 ? "" : ` (সেটিংসের ${rewardRate.toLocaleString("bn-BD")}%)`}</span><span>{formatProductPrice(token)}</span></p>
-      <p className={row}><span>− রিসেলিং কমিশন</span><span>{formatProductPrice(resell)}</span></p>
+      <p className={row}><span>− রিসেলিং কমিশন{fixedResell > 0 ? "" : ` (লাভের ${resellRate.toLocaleString("bn-BD")}%)`}</span><span>{formatProductPrice(resell)}</span></p>
       <p className={`${row} mt-1.5 border-t border-slate-200 pt-1.5 font-bold`}>
         <span>নিট লাভ</span>
         <span className={net < 0 ? "text-red-700" : "text-emerald-800"}>{formatProductPrice(net)}</span>
@@ -67,7 +65,7 @@ function ProfitPreview({ inputs, rewardRate }: { inputs: ProfitInputs; rewardRat
   );
 }
 
-export function ProductEditor({ product, rewardRate = 0 }: { product?: ManagedProduct; rewardRate?: number }) {
+export function ProductEditor({ product, rewardRate = 0, resellRate = 0 }: { product?: ManagedProduct; rewardRate?: number; resellRate?: number }) {
   const router = useRouter();
   const imageHintId = useId();
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -92,10 +90,9 @@ export function ProductEditor({ product, rewardRate = 0 }: { product?: ManagedPr
     rewardTokens: details?.rewardTokens ?? 0,
     productCode: details?.productCode ?? "",
     resellCommission: details?.resellCommission ?? 0,
-    resellCommissionPercent: details?.resellCommissionPercent ?? 0,
     status,
   };
-  const [profitInputs, setProfitInputs] = useState<ProfitInputs>({ sale: "", purchase: "", reward: "0", resell: "0", resellPercent: "0" });
+  const [profitInputs, setProfitInputs] = useState<ProfitInputs>({ sale: "", purchase: "", reward: "0", resell: "0" });
   const title = product ? "প্রোডাক্ট সম্পাদনা" : "নতুন প্রোডাক্ট";
   const hasNewImages = selectedImages.length > 0;
   const imageNames = selectedImages.map((image) => image.name).join(", ");
@@ -114,7 +111,6 @@ export function ProductEditor({ product, rewardRate = 0 }: { product?: ManagedPr
       purchase: String(details?.purchasePrice ?? ""),
       reward: String(details?.rewardTokens ?? 0),
       resell: String(details?.resellCommission ?? 0),
-      resellPercent: String(details?.resellCommissionPercent ?? 0),
     });
   }, [open, details]);
 
@@ -125,7 +121,6 @@ export function ProductEditor({ product, rewardRate = 0 }: { product?: ManagedPr
       purchase: value("purchasePrice"),
       reward: value("rewardTokens"),
       resell: value("resellCommission"),
-      resellPercent: value("resellCommissionPercent"),
     });
   }
 
@@ -255,19 +250,15 @@ export function ProductEditor({ product, rewardRate = 0 }: { product?: ManagedPr
                   শুধু অ্যাডমিন দেখবে। ওয়েবসাইটে বা কাস্টমারের কাছে কখনো দেখাবে না।
                 </span>
               </label>
-              <label className="block min-w-0 text-sm font-semibold text-slate-800 sm:col-span-2">
+              <label className="block min-w-0 text-sm font-semibold text-slate-800">
                 প্রোডাক্ট কোড (ওয়েবসাইটে কার্ডে দেখাবে)
                 <input name="productCode" type="text" maxLength={60} placeholder="যেমন, BP-101" defaultValue={defaults.productCode} className={fieldClass} />
               </label>
               <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                রিসেলিং কমিশন / পিস (৳)
+                রিসেলিং কমিশন / পিস (৳) (ঐচ্ছিক)
                 <input name="resellCommission" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={defaults.resellCommission} className={fieldClass} />
-              </label>
-              <label className="block min-w-0 text-sm font-semibold text-slate-800">
-                অথবা রিসেলিং কমিশন (%) (ঐচ্ছিক)
-                <input name="resellCommissionPercent" type="number" min={0} max={100} step="0.01" inputMode="decimal" placeholder="যেমন, ৫" defaultValue={defaults.resellCommissionPercent} className={fieldClass} />
                 <span className="mt-1 block text-xs font-normal text-slate-600">
-                  বিক্রয়মূল্যের % হিসেবে। % দিলে ৳ এর ঘর বাদ দিয়ে এটাই হিসাব হবে; দাম বদলালে কমিশনও অটো বদলাবে। ০ রাখলে উপরের ৳ অনুযায়ী।
+                  ০ রাখলে লাভের {resellRate.toLocaleString("bn-BD")}% (সেটিংস থেকে) অটো হিসাব হবে। হাতে টাকা বসালে সেটাই হবে।
                 </span>
               </label>
               <label className="block min-w-0 text-sm font-semibold text-slate-800 sm:col-span-2">
@@ -278,7 +269,7 @@ export function ProductEditor({ product, rewardRate = 0 }: { product?: ManagedPr
                 </span>
               </label>
             </div>
-            <ProfitPreview inputs={profitInputs} rewardRate={rewardRate} />
+            <ProfitPreview inputs={profitInputs} rewardRate={rewardRate} resellRate={resellRate} />
             <label className="block text-sm font-semibold text-slate-800">
               ক্যাটাগরি
               <input name="category" placeholder="যেমন, Baby Products" defaultValue={defaults.category} required maxLength={120} className={fieldClass} />

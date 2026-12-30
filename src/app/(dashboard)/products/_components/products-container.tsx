@@ -23,7 +23,7 @@ export default async function ProductsContainer({ page }: { page: number }) {
   return (
     <section aria-label="প্রোডাক্ট ক্যাটালগ ব্যবস্থাপনা" className="space-y-4 pt-[var(--dashboard-gutter)]">
       <div className="flex justify-end">
-        <ProductEditor rewardRate={result?.purchaseRewardRate ?? 0} />
+        <ProductEditor rewardRate={result?.purchaseRewardRate ?? 0} resellRate={result?.resellCommissionRate ?? 0} />
       </div>
 
       {result?.products.length ? (
@@ -72,7 +72,7 @@ export default async function ProductsContainer({ page }: { page: number }) {
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 gap-2">
-                  <ProductEditor product={product} rewardRate={result?.purchaseRewardRate ?? 0} />
+                  <ProductEditor product={product} rewardRate={result?.purchaseRewardRate ?? 0} resellRate={result?.resellCommissionRate ?? 0} />
                   <ProductDelete product={product} />
                 </div>
               </li>

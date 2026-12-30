@@ -11,6 +11,7 @@ const settingsInput = z.object({
   serviceChargeRate: percent.optional(),
   tokenWithdrawChargeRate: percent.optional(),
   purchaseRewardRate: percent.optional(),
+  resellCommissionRate: percent.optional(),
   minWithdrawal: z.coerce.number().min(0),
   tokenMinWithdrawal: z.coerce.number().min(0),
   noticeTitle: z.string().trim().max(150),
@@ -32,6 +33,7 @@ export async function saveSettings(form: FormData) {
     delete body.serviceChargeRate;
     delete body.tokenWithdrawChargeRate;
     delete body.purchaseRewardRate;
+    delete body.resellCommissionRate;
     delete body.bkashNumber;
     delete body.nagadNumber;
     delete body.rocketNumber;

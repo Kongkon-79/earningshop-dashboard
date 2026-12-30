@@ -11,6 +11,7 @@ export type PlatformSettings = {
   serviceChargeRate: number;
   tokenWithdrawChargeRate: number;
   purchaseRewardRate: number;
+  resellCommissionRate: number;
   minWithdrawal: number;
   tokenMinWithdrawal: number;
   noticeTitle: string;
@@ -70,6 +71,11 @@ export default function SettingsForm({ settings, isSuperadmin }: { settings: Pla
             শপিং টোকেন (%)
             <input name="purchaseRewardRate" type="number" min={0} max={100} step="0.01" defaultValue={settings.purchaseRewardRate} className={field} />
             <span className="mt-1 block text-xs font-normal text-slate-600">স্থায়ী সদস্য প্রোডাক্ট কিনলে ডেলিভারির পর পাবে।</span>
+          </label>
+          <label className="text-sm font-semibold">
+            রিসেলিং কমিশন (লাভের %)
+            <input name="resellCommissionRate" type="number" min={0} max={100} step="0.01" defaultValue={settings.resellCommissionRate} className={field} />
+            <span className="mt-1 block text-xs font-normal text-slate-600">প্রোডাক্টে হাতে কমিশন (৳) না দিলে লাভের (বিক্রয়মূল্য − ক্রয় মূল্য) এই % অটো হবে।</span>
           </label>
           </fieldset>
           <label className="text-sm font-semibold">

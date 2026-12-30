@@ -10,6 +10,7 @@ const profitRecord = z.object({
   tokenValue: z.number(),
   tokenFromRate: z.boolean(),
   resellCommission: z.number(),
+  resellFromRate: z.boolean().optional(),
   netProfit: z.number().nullable(),
 });
 
@@ -29,7 +30,6 @@ const productRecord = z.object({
   tokenPrice: z.number().nullish(),
   productCode: z.string().nullish(),
   resellCommission: z.number().nullish(),
-  resellCommissionPercent: z.number().nullish(),
   image: z.array(z.string()).nullish(),
   status: z.string().nullish(),
 }).transform((product) => ({
@@ -45,7 +45,6 @@ const productRecord = z.object({
   tokenPrice: product.tokenPrice ?? null,
   productCode: product.productCode ?? "",
   resellCommission: product.resellCommission ?? 0,
-  resellCommissionPercent: product.resellCommissionPercent ?? 0,
   images: product.image ?? [],
   status: product.status ?? "active",
 }));
@@ -58,6 +57,7 @@ const productList = z.object({
   meta: z.object({
     total: z.number().int().nonnegative(),
     purchaseRewardRate: z.number().nonnegative().optional(),
+    resellCommissionRate: z.number().nonnegative().optional(),
   }),
 });
 
@@ -107,6 +107,7 @@ export async function getProducts(accessToken: string, page: number) {
         products: parsed.data.data,
         total: parsed.data.meta.total,
         purchaseRewardRate: parsed.data.meta.purchaseRewardRate ?? 0,
+        resellCommissionRate: parsed.data.meta.resellCommissionRate ?? 0,
       }
       : null;
   } catch {

@@ -18,6 +18,7 @@ const orderRecord = z.object({
   email: z.string(),
   phoneNumber: z.string(),
   deliveryAddress: z.string(),
+  note: z.string().nullish(),
   deliveryZone: z.enum(["inside_dhaka", "outside_dhaka"]).nullish(),
   deliveryCharge: z.number().nonnegative().default(0),
   totalPrice: z.number().nonnegative(),

@@ -46,6 +46,11 @@ function OrderRow({ order }: { order: AdminOrder }) {
             <span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{order.deliveryAddress}</span>
             {placedAt && <time dateTime={order.createdAt ?? undefined} className="text-xs text-slate-500">{placedAt}</time>}
           </p>
+          {order.note && (
+            <p className="whitespace-pre-line rounded-md bg-amber-50 px-2 py-1 text-amber-900 [overflow-wrap:anywhere]">
+              <span className="font-semibold">নোট:</span> {order.note}
+            </p>
+          )}
         </div>
 
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-600 [overflow-wrap:anywhere]">
