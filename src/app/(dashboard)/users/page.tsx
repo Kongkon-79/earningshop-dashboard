@@ -9,6 +9,7 @@ import CreateUserButton from "./_components/create-user-button";
 import CreateAdminButton from "./_components/create-admin-button";
 import { deleteUserAccount } from "./_components/user-account-actions";
 import SubAdminButton from "./_components/sub-admin-button";
+import MakeAdminButton from "./_components/make-admin-button";
 import UserStatusButton from "./_components/user-status-button";
 import UserWalletDialog from "./_components/user-wallet-dialog";
 import UserSearch from "./_components/user-search";
@@ -91,6 +92,9 @@ export default async function UsersPage({ searchParams }: {
                   <div className="flex min-w-0 flex-wrap items-center gap-2 [@container(min-width:38rem)]:shrink-0 [@container(min-width:38rem)]:justify-end">
                     {user.role === "user" && <UserWalletDialog userId={user._id} fullName={user.fullName} />}
                     {user.role === "user" && <SubAdminButton id={user._id} fullName={user.fullName} isSubAdmin={Boolean(user.isSubAdmin)} />}
+                    {admin.role === "superadmin" && user.role === "user" && user.status === "active" && (
+                      <MakeAdminButton id={user._id} fullName={user.fullName} email={user.email} />
+                    )}
                     <UserStatusButton
                       id={user._id}
                       email={user.email}
